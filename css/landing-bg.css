@@ -1,0 +1,68 @@
+/* Landing page hero background (the sign-in page).
+   To use your own picture, save it as images/landing-bg.jpg (a wide photo, about 2400px across).
+   Until that file exists, the soft sky gradient below is shown instead. */
+
+#page-login {
+  position: relative;
+  --landing-image: url("../images/landing-bg.jpg");
+}
+
+/* The picture sits behind the navigation bar and the hero, and fades into the page below. */
+#page-login > .ln-hero-bg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: max(100vh, 760px);
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(180deg, rgba(247, 245, 242, 0) 70%, var(--page-bg, #f7f5f2) 100%),
+    var(--landing-image),
+    linear-gradient(180deg, #8db6e3 0%, #b9d3ee 40%, #e4eef8 72%, #f7f5f2 100%);
+  background-size: cover, cover, cover;
+  background-position: center, center, center;
+  background-repeat: no-repeat;
+}
+
+#page-login > .ln-nav,
+#page-login > .ln-main {
+  position: relative;
+  z-index: 1;
+}
+
+/* Let the picture show through the hero area */
+#page-login #home {
+  background: transparent;
+}
+
+/* Navigation bar: frosted glass so links stay readable over any picture */
+#page-login > .ln-nav {
+  background: rgba(255, 255, 255, 0.55);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.6);
+}
+
+/* Sign-in card: frosted glass, still clearly readable */
+#page-login .ln-right {
+  background: rgba(255, 255, 255, 0.82);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.12);
+}
+
+/* Photo and info cards on the left get a soft glass edge so they sit on the picture */
+#page-login .ln-photo-card,
+#page-login .ln-blue-card,
+#page-login .ln-teal-card {
+  box-shadow: 0 14px 34px rgba(15, 23, 42, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+}
+
+/* Browsers without backdrop blur get a more solid card instead */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  #page-login > .ln-nav { background: rgba(255, 255, 255, 0.92); }
+  #page-login .ln-right { background: rgba(255, 255, 255, 0.96); }
+}
