@@ -1,0 +1,12 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "nurtura",
+      "runtimeExecutable": "py",
+      "runtimeArgs": ["server/server.py"],
+      "port": 3000,
+      "env": { "NO_OPEN": "1" }
+    }
+  ]
+}
