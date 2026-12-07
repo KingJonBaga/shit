@@ -151,6 +151,9 @@ function handleLogin(e) {
       setTimeout(function () {
         if (typeof loadBhwWorkspace === 'function') loadBhwWorkspace();
       }, 50);
+    } else if (loginRole === 'mother' || loginRole === 'patient') {
+      // Her own profile, readings, ticks, visit changes and documents come from the database.
+      if (typeof loadPatientRecord === 'function') loadPatientRecord(result.user);
     } else if (loginRole === 'rhu_admin') {
       setTimeout(function () {
         if (typeof injectRhuStats === 'function') injectRhuStats();

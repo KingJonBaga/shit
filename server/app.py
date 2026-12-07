@@ -18,6 +18,7 @@ import reports as reports_module
 import db as patient_db
 import mothers as mothers_module
 import notes
+import patient_records
 import risk as risk_module
 import referrals as referrals_module
 import reminders as reminders_module
@@ -265,6 +266,51 @@ class App:
 
         def contact_list(ctx):
             return 200, {"messages": notes.list_contact_messages(db)}
+
+        # ── A signed-in mother's own record ─────────────────────
+
+        def _patient_result(ctx, result, key, action, status=200):
+            if key not in result:
+                raise HttpError(result["status"], result["error"])
+            app.audit(ctx, action)
+            return status, result
+
+        def my_record_get(ctx):
+            return 200, patient_records.get_record(db, ctx["user"])
+
+        def my_profile_put(ctx):
+            return _patient_result(ctx, patient_records.save_profile(db, ctx["user"], ctx["body"]), "profile", "profile_updated")
+
+        def my_reading_create(ctx):
+            return _patient_result(ctx, patient_records.add_reading(db, ctx["user"], ctx["body"]), "reading", "reading_logged", 201)
+
+        def my_checklist_put(ctx):
+            return _patient_result(ctx, patient_records.set_checklist_item(db, ctx["user"], ctx["body"]), "item", "checklist_updated")
+
+        def my_appointment_request_create(ctx):
+            result = patient_records.add_appointment_request(db, ctx["user"], ctx["body"])
+            return _patient_result(ctx, result, "request", "appointment_" + str(ctx["body"].get("request")) + "_requested", 201)
+
+        def my_document_create(ctx):
+            return _patient_result(ctx, patient_records.add_document(db, ctx["user"], ctx["body"]), "document", "document_uploaded", 201)
+
+        def _document_id(ctx):
+            try:
+                return int(ctx["params"]["id"])
+            except (TypeError, ValueError):
+                raise HttpError(404, "Document not found")
+
+        def my_document_get(ctx):
+            document = patient_records.get_document(db, ctx["user"], _document_id(ctx))
+            if not document:
+                raise HttpError(404, "Document not found")
+            return 200, {"document": document}
+
+        def my_document_delete(ctx):
+            if not patient_records.delete_document(db, ctx["user"], _document_id(ctx)):
+                raise HttpError(404, "Document not found")
+            app.audit(ctx, "document_deleted")
+            return 200, {"ok": True}
 
         def audit_list(ctx):
             return 200, {"events": audit.list_audit(db)}
@@ -742,6 +788,14 @@ class App:
             Route("PATCH", "/api/accounts/:id", ADMIN_ROLES, account_status),
             Route("GET", "/api/audit", ADMIN_ROLES, audit_list),
             Route("POST", "/api/contact", None, contact_create),
+            Route("GET",    "/api/my-record", patient_records.PATIENT_ROLES, my_record_get),
+            Route("PATCH",  "/api/my-record/profile", patient_records.PATIENT_ROLES, my_profile_put),
+            Route("POST",   "/api/my-record/readings", patient_records.PATIENT_ROLES, my_reading_create),
+            Route("PATCH",  "/api/my-record/checklist", patient_records.PATIENT_ROLES, my_checklist_put),
+            Route("POST",   "/api/my-record/appointment-requests", patient_records.PATIENT_ROLES, my_appointment_request_create),
+            Route("POST",   "/api/my-record/documents", patient_records.PATIENT_ROLES, my_document_create),
+            Route("GET",    "/api/my-record/documents/:id", patient_records.PATIENT_ROLES, my_document_get),
+            Route("DELETE", "/api/my-record/documents/:id", patient_records.PATIENT_ROLES, my_document_delete),
             Route("GET", "/api/contact", ADMIN_ROLES, contact_list),
             # Mothers (Phase 2)
             # GET: all clinical and admin roles may read mothers (role-scoped in list_mothers)

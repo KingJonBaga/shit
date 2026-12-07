@@ -18,6 +18,7 @@ import risk as risk_module
 import referrals as referrals_module
 import reminders as reminders_module
 import sync as sync_module
+import patient_records
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_DB_PATH = HERE.parent / "data" / "caap.db"
@@ -87,6 +88,7 @@ def open_database(file=None, shared_password=None):
     referrals_module.setup_referrals(db)
     reminders_module.setup_reminders(db)
     sync_module.setup_sync(db)
+    patient_records.setup_patient_records(db)
     return db
 
 

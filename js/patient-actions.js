@@ -4,14 +4,64 @@
  * "not available yet": notifications, logging a reading, editing the profile, documents,
  * checklists, rescheduling or cancelling visits, acknowledging alerts, bookmarks and sharing.
  *
- * The patient pages show a fixed demo record, so these changes are kept in this browser
- * (localStorage) and come back after a reload. Booking a visit and the contact form use the server.
+ * When a mother is signed in, what she records (profile, readings, checklist ticks, visit
+ * changes and documents) is saved to the database under her own account (/api/my-record).
+ * Without a sign-in (the demo pages) the same changes are kept in this browser instead.
  */
 
 'use strict';
 
 const NA_STORE_KEY = 'nurtura.actions.v1';
-const NA_MAX_DOC_BYTES = 1.5 * 1024 * 1024;
+const NA_MAX_DOC_BYTES = 700 * 1024;
+
+// Set when a mother signs in: then everything is saved to the database.
+let naPatientUser = null;
+
+// The page as it was first loaded, so a mother's own record never mixes with changes
+// made on the demo pages in this browser.
+const NA_ORIGINAL_HTML = {};
+['#page-dashboard .vitals-grid', '#appointments-upcoming .appointments-list'].forEach(selector => {
+  const el = document.querySelector(selector);
+  if (el) NA_ORIGINAL_HTML[selector] = el.innerHTML;
+});
+
+const NA_PROFILE_COLUMNS = {
+  'Full name': 'full_name', 'Date of birth': 'date_of_birth', 'Phone': 'phone', 'Email': 'email',
+  'Street address': 'street_address', 'City / postcode': 'city_postcode', 'Occupation': 'occupation',
+  'Marital status': 'marital_status', 'Preferred language': 'preferred_language',
+  'Blood type': 'blood_type', 'Height': 'height', 'Pre-pregnancy weight': 'pre_pregnancy_weight',
+  'Contact name': 'emergency_contact_name', 'Relationship': 'emergency_contact_relationship',
+  'Contact phone': 'emergency_contact_phone', 'Provider': 'insurance_provider',
+  'Policy number': 'insurance_policy_number', 'Coverage': 'insurance_coverage',
+};
+
+async function naApi(method, path, body) {
+  const response = await fetch(path, {
+    method,
+    headers: body ? { 'Content-Type': 'application/json' } : {},
+    body: body ? JSON.stringify(body) : undefined,
+    cache: 'no-store',
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "Couldn't save. Check that the server is running.");
+  return data;
+}
+
+function naFormatServerTime(value) {
+  if (!value) return '';
+  const date = new Date(value.replace(' ', 'T') + 'Z');
+  return Number.isNaN(date.getTime()) ? value
+    : date.toLocaleString(undefined, { day: '2-digit', month: 'short', hour: 'numeric', minute: '2-digit' });
+}
+
+function naReadingFromServer(row) {
+  const blank = value => (value === null || value === undefined ? '' : value);
+  return {
+    systolic: row.systolic, diastolic: row.diastolic, weight: blank(row.weight_kg),
+    fetalHeartRate: blank(row.fetal_heart_rate), glucose: blank(row.glucose_mmol),
+    note: row.note, when: naFormatServerTime(row.recorded_at),
+  };
+}
 
 // ── Saved state ──────────────────────────────────────────────────────────────
 
@@ -239,11 +289,16 @@ function openLogReading() {
       { name: 'note', label: 'Note', type: 'textarea', rows: 2, full: true, placeholder: 'How are you feeling? (optional)' },
     ],
     submitLabel: 'Save reading',
-    onSubmit: values => {
-      const reading = Object.assign(values, { when: naNow() });
-      const readings = naLoad().readings || [];
-      readings.unshift(reading);
-      naSave({ readings: readings.slice(0, 50) });
+    onSubmit: async values => {
+      let reading;
+      if (naPatientUser) {
+        reading = naReadingFromServer((await naApi('POST', '/api/my-record/readings', values)).reading);
+      } else {
+        reading = Object.assign(values, { when: naNow() });
+        const readings = naLoad().readings || [];
+        readings.unshift(reading);
+        naSave({ readings: readings.slice(0, 50) });
+      }
       naApplyReading(reading);
       const status = naBpStatus(+reading.systolic, +reading.diastolic);
       naAddActivity('Blood pressure recorded', `${reading.systolic}/${reading.diastolic} mmHg · ${status}`, reading.when);
@@ -266,7 +321,7 @@ function naProfileFields() {
 function naApplyProfile(saved) {
   if (!saved) return;
   naProfileFields().forEach(field => {
-    if (saved[field.label] !== undefined) field.valueEl.textContent = saved[field.label];
+    if (saved[field.label] !== undefined) field.valueEl.textContent = saved[field.label] || '—';
   });
   const name = saved['Full name'];
   if (name) {
@@ -291,16 +346,22 @@ function openEditProfile() {
     fields: fields.map((field, index) => ({
       name: 'f' + index,
       label: field.label,
-      value: field.valueEl.textContent.trim(),
+      value: field.valueEl.textContent.trim() === '—' ? '' : field.valueEl.textContent.trim(),
       full: field.full,
       required: field.label === 'Full name',
       type: /email/i.test(field.label) ? 'email' : /phone/i.test(field.label) ? 'tel' : 'text',
     })),
     submitLabel: 'Save changes',
-    onSubmit: values => {
+    onSubmit: async values => {
       const saved = {};
       fields.forEach((field, index) => { saved[field.label] = String(values['f' + index] || '').trim(); });
-      naSave({ profile: saved });
+      if (naPatientUser) {
+        const body = {};
+        Object.entries(saved).forEach(([label, value]) => { if (NA_PROFILE_COLUMNS[label]) body[NA_PROFILE_COLUMNS[label]] = value; });
+        await naApi('PATCH', '/api/my-record/profile', body);
+      } else {
+        naSave({ profile: saved });
+      }
       naApplyProfile(saved);
       showToast('Profile saved.', 'profileToast');
     },
@@ -318,7 +379,7 @@ function naFormatBytes(bytes) {
 function naRenderDocuments() {
   const panel = document.getElementById('documents-info');
   if (!panel) return;
-  const docs = naLoad().documents || [];
+  const docs = naPatientUser ? (naPatientUser.documents || []) : (naLoad().documents || []);
   const input = naEl('input', { type: 'file', id: 'naDocInput', hidden: true, accept: '.pdf,.jpg,.jpeg,.png,.doc,.docx,.txt' });
   input.addEventListener('change', () => { naUploadDocuments(input.files); input.value = ''; });
   const list = naEl('ul', { className: 'na-doc-list' });
@@ -326,10 +387,16 @@ function naRenderDocuments() {
     list.append(naEl('li', { className: 'na-doc-empty', textContent: 'No documents yet. Add scans, lab results or referral letters.' }));
   }
   docs.forEach((doc, index) => {
+    const name = doc.file_name || doc.name;
+    const size = doc.size_bytes || doc.size;
+    const when = doc.uploaded_at ? naFormatServerTime(doc.uploaded_at) : doc.when;
+    const download = doc.id
+      ? naEl('button', { type: 'button', className: 'na-doc-action', textContent: 'Download', onclick: () => naDownloadDocument(doc) })
+      : naEl('a', { className: 'na-doc-action', href: doc.data, download: name, textContent: 'Download' });
     list.append(naEl('li', {}, [
       naEl('i', { className: 'fa-regular fa-file-lines', ariaHidden: 'true' }),
-      naEl('div', {}, [naEl('strong', { textContent: doc.name }), naEl('small', { textContent: `${naFormatBytes(doc.size)} · added ${doc.when}` })]),
-      naEl('a', { className: 'na-doc-action', href: doc.data, download: doc.name, textContent: 'Download' }),
+      naEl('div', {}, [naEl('strong', { textContent: name }), naEl('small', { textContent: `${naFormatBytes(size)} · added ${when}` })]),
+      download,
       naEl('button', { type: 'button', className: 'na-doc-action is-danger', textContent: 'Remove', onclick: () => naRemoveDocument(index) }),
     ]));
   });
@@ -337,7 +404,9 @@ function naRenderDocuments() {
     naEl('div', { className: 'na-docs-head' }, [
       naEl('div', {}, [
         naEl('h4', { className: 'profile-section-title', textContent: 'Documents' }),
-        naEl('p', { className: 'profile-section-sub', textContent: 'Files up to 1.5 MB, kept on this device.' }),
+        naEl('p', { className: 'profile-section-sub', textContent: naPatientUser
+          ? 'PDF, image, Word or text files up to 700 KB, saved to your record.'
+          : 'Files up to 700 KB, kept on this device.' }),
       ]),
       naEl('button', { type: 'button', className: 'patient-button patient-button-primary', innerHTML: '<i class="fa-solid fa-upload"></i> Upload', onclick: () => input.click() }),
     ]),
@@ -356,10 +425,30 @@ function naReadFile(file) {
 }
 
 async function naUploadDocuments(files) {
+  if (naPatientUser) {
+    for (const file of files) {
+      if (file.size > NA_MAX_DOC_BYTES) {
+        showToast(`${file.name} is larger than 700 KB.`, 'profileToast');
+        continue;
+      }
+      const dataUrl = await naReadFile(file);
+      try {
+        const { document: saved } = await naApi('POST', '/api/my-record/documents', {
+          fileName: file.name, contentType: file.type || 'application/octet-stream', data: dataUrl.split(',')[1] || '',
+        });
+        naPatientUser.documents.unshift(saved);
+        showToast('Document saved to your record.', 'profileToast');
+      } catch (error) {
+        showToast(error.message, 'profileToast');
+      }
+    }
+    naRenderDocuments();
+    return;
+  }
   const docs = naLoad().documents || [];
   for (const file of files) {
     if (file.size > NA_MAX_DOC_BYTES) {
-      showToast(`${file.name} is larger than 1.5 MB.`, 'profileToast');
+      showToast(`${file.name} is larger than 700 KB.`, 'profileToast');
       continue;
     }
     docs.unshift({ name: file.name, size: file.size, when: naNow(), data: await naReadFile(file) });
@@ -372,7 +461,32 @@ async function naUploadDocuments(files) {
   showToast('Document added.', 'profileToast');
 }
 
-function naRemoveDocument(index) {
+async function naDownloadDocument(doc) {
+  try {
+    const { document: full } = await naApi('GET', '/api/my-record/documents/' + doc.id);
+    const link = naEl('a', { href: `data:${full.content_type};base64,${full.data}`, download: full.file_name });
+    document.body.append(link);
+    link.click();
+    link.remove();
+  } catch (error) {
+    showToast(error.message, 'profileToast');
+  }
+}
+
+async function naRemoveDocument(index) {
+  if (naPatientUser) {
+    const doc = naPatientUser.documents[index];
+    if (!doc || !window.confirm(`Remove ${doc.file_name}?`)) return;
+    try {
+      await naApi('DELETE', '/api/my-record/documents/' + doc.id);
+      naPatientUser.documents.splice(index, 1);
+      naRenderDocuments();
+      showToast('Document removed.', 'profileToast');
+    } catch (error) {
+      showToast(error.message, 'profileToast');
+    }
+    return;
+  }
   const docs = naLoad().documents || [];
   const [removed] = docs.splice(index, 1);
   if (!removed || !window.confirm(`Remove ${removed.name}?`)) return;
@@ -401,6 +515,28 @@ function naUpdateCarePlanCount() {
   if (sub) sub.textContent = `${done} of ${boxes.length} complete`;
 }
 
+function naChecklistItem(box) {
+  const checklist = box.closest('.care-plan-list') ? 'care_plan'
+    : box.closest('.appointment-checklist') ? 'visit_preparation' : 'postpartum';
+  const label = box.closest('label');
+  const small = label.querySelector('small');
+  let item = label.textContent;
+  if (small) item = item.replace(small.textContent, '');
+  return { checklist, item: item.replace(/\s+/g, ' ').trim() };
+}
+
+function naApplyServerChecklists(rows) {
+  const ticked = new Map(rows.map(row => [row.checklist + '|' + row.item, !!row.checked]));
+  document.querySelectorAll(NA_CHECKLIST_SELECTOR).forEach(box => {
+    const { checklist, item } = naChecklistItem(box);
+    box.checked = ticked.get(checklist + '|' + item) || false;
+  });
+  naUpdateCarePlanCount();
+  if (typeof updatePostpartumProgress === 'function' && document.getElementById('postpartumCompletedCount')) {
+    updatePostpartumProgress();
+  }
+}
+
 function naInitChecklists() {
   const boxes = [...document.querySelectorAll(NA_CHECKLIST_SELECTOR)];
   const saved = naLoad().checklists || {};
@@ -408,10 +544,15 @@ function naInitChecklists() {
     const key = 'c' + index;
     if (saved[key] !== undefined) box.checked = saved[key];
     box.addEventListener('change', () => {
+      naUpdateCarePlanCount();
+      if (naPatientUser) {
+        naApi('PATCH', '/api/my-record/checklist', { ...naChecklistItem(box), checked: box.checked })
+          .catch(error => showToast(error.message, naToastIdFor(box)));
+        return;
+      }
       const state = naLoad().checklists || {};
       state[key] = box.checked;
       naSave({ checklists: state });
-      naUpdateCarePlanCount();
     });
   });
   naUpdateCarePlanCount();
@@ -419,7 +560,14 @@ function naInitChecklists() {
     updatePostpartumProgress();
   }
   document.querySelectorAll('.prototype-inline-note').forEach(note => {
-    if (/not saved yet/i.test(note.textContent)) note.textContent = 'Your ticks are saved on this device.';
+    if (/not saved yet|saved on this device/i.test(note.textContent)) note.dataset.naChecklistNote = '1';
+  });
+  naUpdateChecklistNotes();
+}
+
+function naUpdateChecklistNotes() {
+  document.querySelectorAll('[data-na-checklist-note]').forEach(note => {
+    note.textContent = naPatientUser ? 'Your ticks are saved to your record.' : 'Your ticks are saved on this device.';
   });
 }
 
@@ -456,6 +604,14 @@ function naApplyAppointment(card, change) {
 }
 
 function naSaveAppointment(index, change) {
+  if (naPatientUser) {
+    const card = naAppointmentCards()[index];
+    return naApi('POST', '/api/my-record/appointment-requests', {
+      appointment: card.querySelector('h2').textContent.trim(),
+      request: change.cancelled ? 'cancel' : 'reschedule',
+      newDate: change.date || '', newTime: change.time || '', reason: change.reason || '',
+    });
+  }
   const state = naLoad().appointments || {};
   state[index] = Object.assign(state[index] || {}, change);
   naSave({ appointments: state });
@@ -476,11 +632,11 @@ function rescheduleAppointment(button) {
       { name: 'reason', label: 'Reason (optional)', type: 'textarea', rows: 2, full: true },
     ],
     submitLabel: 'Request change',
-    onSubmit: values => {
+    onSubmit: async values => {
       const day = new Date(values.date + 'T00:00').getDay();
       if (day === 0 || day === 6) return 'The clinic is open on weekdays. Choose a weekday.';
       const change = { date: values.date, time: values.time, reason: values.reason, cancelled: false };
-      naSaveAppointment(index, change);
+      await naSaveAppointment(index, change);
       naApplyAppointment(card, change);
       naAddNotification('Reschedule requested', `${title} · waiting for the clinic to confirm`);
       showToast('Reschedule requested. The clinic will confirm the new time.', 'appointmentsToast');
@@ -488,12 +644,17 @@ function rescheduleAppointment(button) {
   });
 }
 
-function cancelAppointment(button) {
+async function cancelAppointment(button) {
   const card = button.closest('.appointment-card');
   const index = naAppointmentCards().indexOf(card);
   const title = card.querySelector('h2').textContent;
   if (!window.confirm(`Cancel "${title}"?`)) return;
-  naSaveAppointment(index, { cancelled: true });
+  try {
+    await naSaveAppointment(index, { cancelled: true });
+  } catch (error) {
+    showToast(error.message, 'appointmentsToast');
+    return;
+  }
   naApplyAppointment(card, { cancelled: true });
   naAddNotification('Appointment cancelled', title);
   showToast('Appointment cancelled.', 'appointmentsToast');
@@ -666,6 +827,53 @@ async function toggleAdminMessages(button) {
   }
 }
 
+// ── Signed-in mother: load her own record from the database ──────────────────
+
+async function loadPatientRecord(user) {
+  let record;
+  try {
+    record = await naApi('GET', '/api/my-record');
+  } catch (error) {
+    showToast("Couldn't load your record: " + error.message, 'patientToast');
+    return;
+  }
+  naPatientUser = Object.assign({}, user, { documents: record.documents });
+  Object.entries(NA_ORIGINAL_HTML).forEach(([selector, html]) => {
+    const el = document.querySelector(selector);
+    if (el) el.innerHTML = html;
+  });
+
+  // Profile: her own details replace the demo ones.
+  const labels = {};
+  Object.entries(NA_PROFILE_COLUMNS).forEach(([label, column]) => { labels[label] = record.profile[column] || ''; });
+  naApplyProfile(labels);
+  document.querySelectorAll('.patient-user-info small').forEach(el => { el.textContent = 'Patient'; });
+  const idLine = document.querySelector('.patient-profile-identity small');
+  if (idLine) idLine.textContent = user.email;
+
+  // Readings: newest first on the cards, all of them in recent activity.
+  document.querySelectorAll('#page-dashboard .patient-activity-list .na-new').forEach(item => item.remove());
+  const readings = record.readings.map(naReadingFromServer);
+  readings.slice().reverse().forEach(reading => {
+    naAddActivity('Blood pressure recorded', `${reading.systolic}/${reading.diastolic} mmHg · ${naBpStatus(+reading.systolic, +reading.diastolic)}`, reading.when);
+  });
+  if (readings[0]) naApplyReading(readings[0]);
+
+  naApplyServerChecklists(record.checklists);
+  naUpdateChecklistNotes();
+
+  // Visit changes: the latest request for each visit wins.
+  const cards = naAppointmentCards();
+  record.appointmentRequests.forEach(request => {
+    const card = cards.find(c => c.querySelector('h2').textContent.trim() === request.appointment);
+    if (card) naApplyAppointment(card, request.request === 'cancel'
+      ? { cancelled: true }
+      : { date: request.new_date, time: request.new_time });
+  });
+
+  naRenderDocuments();
+}
+
 // ── Start-up: put saved changes back on the page ─────────────────────────────
 
 function initPatientActions() {
@@ -703,5 +911,5 @@ if (document.readyState === 'loading') {
 Object.assign(window, {
   toggleNotifications, openLogReading, openEditProfile, requestAppointment,
   rescheduleAppointment, cancelAppointment, acknowledgeAlerts, toggleBookmark,
-  shareCarePlan, sendContactMessage, toggleAdminMessages,
+  shareCarePlan, sendContactMessage, toggleAdminMessages, loadPatientRecord,
 });

@@ -12,7 +12,7 @@
  * Changing CACHE_NAME deletes the older saved copies when the new worker activates.
  */
 
-const CACHE_NAME = 'nurtura-app-shell-v4';
+const CACHE_NAME = 'nurtura-app-shell-v5';
 
 /** Files that make up the app shell: everything index.html loads. */
 const urlsToCache = [
