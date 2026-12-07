@@ -9,7 +9,7 @@
  *  - Elevated elevation: multi-layer shadows, glass surface on login card
  *  - Landing hero: immersive gradient card, bold headline lockup
  *  - Login form: wider, roomier, more legible fields
- *  - App sidebar: refined pill nav, better brand mark
+ *  - App top bar: refined pill nav, better brand mark
  *  - Stat / metric cards: bold numbers, colour-coded status accents
  *  - Admin & RHU dashboard: proper grid, alert colouring
  *  - Microinteractions: smooth hover lifts, focus rings, field transitions
@@ -515,15 +515,20 @@ html {
 
 
 /* ═══════════════════════════════════════════════════════════════
-   APP — SIDEBAR NAVIGATION (wide screens)
+   APP — TOP NAVIGATION BAR (wide screens)
+   Brand on the left, page links in the middle, account on the right,
+   like the landing page header.
    ═══════════════════════════════════════════════════════════════ */
 
 @media (min-width: 900px) {
-  /* Sidebar background — warmer white */
+  /* Top bar background — warmer white, line underneath */
   .page.app-page > header.app-bar,
   .page.app-page > header.patient-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
     background: #fbf8f4;
-    border-right: 1px solid #e4dfd7;
+    border-bottom: 1px solid #e4dfd7;
     gap: 18px;
   }
 
@@ -563,13 +568,6 @@ html {
     box-shadow: 0 3px 10px rgba(20, 71, 46, .22) !important;
     border-bottom: none !important;
     border-left: none !important;
-  }
-
-  /* Sign out / action buttons at the bottom */
-  .page.app-page > header.app-bar .app-bar-right,
-  .page.app-page > header.patient-topbar .patient-topbar-actions {
-    padding: 14px 10px 10px;
-    border-top: 1px solid #e4dfd7;
   }
 }
 
@@ -1124,7 +1122,7 @@ textarea:focus {
 
 
 /* ═══════════════════════════════════════════════════════════════
-   DASHBOARD LAYOUT, SIDEBAR AND FOOTER (every signed-in page)
+   DASHBOARD LAYOUT AND FOOTER (every signed-in page)
    ═══════════════════════════════════════════════════════════════ */
 
 /* One footer style for the patient, care-team, caretaker, BHW and admin pages */
@@ -1151,41 +1149,59 @@ textarea:focus {
   font-size: inherit;
 }
 
+/* Content grows to fill the screen, so the footer sits at the bottom of short pages */
+.page.app-page.active {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.page.app-page.active > main,
+.page.app-page.active > .app-body {
+  flex: 1 0 auto;
+}
+
 @media (min-width: 900px) {
-  /* The sidebar spans 59 grid rows. Without this, the row gap is added 58 times
-     and the footer ends halfway down the page with empty space below it. */
-  .page.app-page.active {
-    row-gap: 0;
-    align-content: start;
+  /* Page headers sit close under the top bar, like the patient dashboard.
+     The staff pages had a second layer of top padding inside the page body. */
+  .page.app-page .pov-greeting-bar,
+  #page-provider .cl2-page-head,
+  #page-provider .sch-page-head,
+  #admin-overview .ov-shell {
+    padding-top: 0;
   }
 
-  /* Content fills the screen, so the footer sits at the bottom of short pages */
-  .page.app-page.active > main,
-  .page.app-page.active > .app-body {
-    min-height: calc(100vh - 44px);
-    box-sizing: border-box;
+  /* Records had only 8px above its header; match the other patient pages */
+  #page-records > main.patient-records-content {
+    padding-top: 22px;
   }
 
-  /* Staff sidebars use the same nav as the patient sidebar:
-     a plain vertical list, no beige pill behind it */
+  /* The care-team page sits in a tinted panel: start the panel at the top
+     and keep the space inside it, so the header doesn't touch its edge */
+  #page-provider > .app-body {
+    padding-top: 0;
+  }
+
+  #page-provider .provider-panel {
+    padding-top: 28px;
+  }
+
+  /* Staff menus match the patient menu: one row of links in a soft pill */
   #page-provider > header.app-bar .app-nav,
   #page-caretaker > header.app-bar .app-nav,
   #page-admin > header.app-bar .app-nav,
   #page-bhw > header.app-bar .app-nav {
     display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 4px;
-    flex: 0 0 auto;
-    align-self: stretch;
-    width: 100%;
+    flex-direction: row;
+    align-items: center;
+    flex: 0 1 auto;
+    gap: 3px;
     height: auto;
     margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-    background: transparent;
+    padding: 4px;
+    background: #f2efe5;
     border: 0;
-    border-radius: 0;
+    border-radius: 999px;
     box-shadow: none;
   }
 
@@ -1194,17 +1210,10 @@ textarea:focus {
   #page-admin > header.app-bar .app-nav-item,
   #page-bhw > header.app-bar .app-nav-item {
     display: flex;
-    flex-direction: row;
     align-items: center;
-    justify-content: flex-start;
-    gap: 12px;
-    width: auto;
+    gap: 8px;
     height: auto;
-    min-height: 36px;
-    padding: 9px 13px;
-    box-sizing: border-box;
-    border-radius: 10px;
-    font-size: 13px;
+    min-height: 0;
     line-height: 1.3;
     white-space: nowrap;
   }
