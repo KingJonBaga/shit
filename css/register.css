@@ -1,5 +1,8 @@
+/* Clinic photo behind the form (Pexels, free to use). A light wash keeps the form easy to read. */
 .register-page {
-  background: #f7f5f2;
+  background:
+    linear-gradient(180deg, rgba(247, 245, 242, 0.84) 0%, rgba(247, 245, 242, 0.92) 100%),
+    url("https://images.pexels.com/photos/263201/pexels-photo-263201.jpeg?auto=compress&cs=tinysrgb&w=1600") center / cover no-repeat fixed;
   min-height: 100vh;
 }
 

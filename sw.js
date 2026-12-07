@@ -1,4 +1,4 @@
-/**
+﻿/**
  * sw.js — NURTURA app-shell service worker
  *
  * Keeps a copy of the app's own files so the app still opens offline (design.md §5).
@@ -38,6 +38,8 @@ const urlsToCache = [
   '/css/pages-polish.css',
   '/css/booking.css',
   '/css/landing-bg.css',
+  '/css/sidebar.css',
+  '/css/design-upgrade.css',
   // JS
   '/js/breakpoints.js',
   '/js/session.js',
