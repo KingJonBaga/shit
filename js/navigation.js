@@ -150,12 +150,6 @@ function switchTab(btn, panelId) {
   document.getElementById(panelId).classList.add('active');
 }
 
-function handleContactMessage(event) {
-  event.preventDefault();
-  document.getElementById('contactFormStatus').textContent =
-    'Thank you. This form does not send messages yet. Please contact your clinic directly for care-related questions.';
-}
-
 function completeAppointment(button) {
   button.textContent = 'Completed';
   button.disabled = true;

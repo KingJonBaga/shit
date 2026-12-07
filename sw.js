@@ -12,7 +12,7 @@
  * Changing CACHE_NAME deletes the older saved copies when the new worker activates.
  */
 
-const CACHE_NAME = 'nurtura-app-shell-v3';
+const CACHE_NAME = 'nurtura-app-shell-v4';
 
 /** Files that make up the app shell: everything index.html loads. */
 const urlsToCache = [
@@ -54,6 +54,7 @@ const urlsToCache = [
   '/js/admin.js',
   '/js/provider.js',
   '/js/caretaker.js',
+  '/js/patient-actions.js',
   '/js/init.js',
 ];
 

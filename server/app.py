@@ -256,6 +256,16 @@ class App:
             app.audit(ctx, "account_suspended" if status == "suspended" else "account_activated", account["email"])
             return 200, {"account": account}
 
+        def contact_create(ctx):
+            result = notes.add_contact_message(db, ctx["body"])
+            if "message" not in result:
+                raise HttpError(result["status"], result["error"])
+            audit.record_audit(db, None, "contact_message", f"id={result['message']['id']}")
+            return 201, {"ok": True, "id": result["message"]["id"]}
+
+        def contact_list(ctx):
+            return 200, {"messages": notes.list_contact_messages(db)}
+
         def audit_list(ctx):
             return 200, {"events": audit.list_audit(db)}
 
@@ -731,6 +741,8 @@ class App:
             Route("POST", "/api/accounts", ADMIN_ROLES, account_invite),
             Route("PATCH", "/api/accounts/:id", ADMIN_ROLES, account_status),
             Route("GET", "/api/audit", ADMIN_ROLES, audit_list),
+            Route("POST", "/api/contact", None, contact_create),
+            Route("GET", "/api/contact", ADMIN_ROLES, contact_list),
             # Mothers (Phase 2)
             # GET: all clinical and admin roles may read mothers (role-scoped in list_mothers)
             # POST: only bhw/midwife/rhu_admin/sysadmin may register a new mother

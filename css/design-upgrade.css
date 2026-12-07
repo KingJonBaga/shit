@@ -1311,3 +1311,208 @@ textarea:focus {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* ═══════════════════════════════════════════════════════════════
+   BUTTON ACTIONS — dialogs, notification list, documents,
+   cancelled visits, acknowledged alerts and bookmarks
+   (js/patient-actions.js)
+   ═══════════════════════════════════════════════════════════════ */
+
+.na-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  height: fit-content;
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  padding: 0;
+  border: 1px solid #e4dfd7;
+  border-radius: 20px;
+  background: #fff;
+  color: var(--txt-head, #0b1c12);
+  box-shadow: 0 24px 60px rgba(11, 28, 18, .22);
+}
+
+.na-dialog::backdrop { background: rgba(11, 28, 18, .38); }
+
+.na-form { padding: 24px 26px 22px; }
+
+.na-dialog-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.na-dialog-eyebrow {
+  margin: 0 0 4px;
+  color: #0d7a3e;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .1em;
+}
+
+.na-dialog-head h2 { margin: 0; font-size: 21px; font-weight: 800; }
+
+.na-dialog-close {
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 10px;
+  background: #f2efe5;
+  color: #4a5568;
+  cursor: pointer;
+}
+
+.na-dialog-close:hover { background: #e7e2d6; }
+
+.na-dialog-intro { margin: 8px 0 0; color: #718096; font-size: 14px; }
+
+.na-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 16px;
+  margin-top: 20px;
+}
+
+.na-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: #4a5568;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.na-field.full { grid-column: 1 / -1; }
+
+.na-field input,
+.na-field select,
+.na-field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid #ddd6ca;
+  border-radius: 10px;
+  background: #fbf8f4;
+  color: #0b1c12;
+  font: inherit;
+  font-weight: 500;
+}
+
+.na-field textarea { resize: vertical; }
+
+.na-field input:focus,
+.na-field select:focus,
+.na-field textarea:focus {
+  outline: 2px solid rgba(20, 71, 46, .35);
+  border-color: #14472e;
+  background: #fff;
+}
+
+.na-form-error { min-height: 1em; margin: 12px 0 0; color: #b42318; font-size: 13px; }
+
+.na-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.na-form-actions a { text-decoration: none; }
+
+@media (max-width: 560px) {
+  .na-form-grid { grid-template-columns: 1fr; }
+}
+
+/* Notification list under the bell */
+.na-notify-panel {
+  position: absolute;
+  z-index: 60;
+  width: min(340px, calc(100vw - 24px));
+  max-height: 420px;
+  overflow: auto;
+  border: 1px solid #e4dfd7;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 18px 40px rgba(11, 28, 18, .18);
+}
+
+.na-notify-head {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border-bottom: 1px solid #efeae1;
+  background: #fff;
+  font-size: 14px;
+}
+
+.na-notify-head button {
+  border: 0;
+  background: none;
+  color: #0d7a3e;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.na-notify-item { padding: 12px 16px; border-bottom: 1px solid #f3efe8; font-size: 13px; }
+.na-notify-item:last-child { border-bottom: 0; }
+.na-notify-item strong { display: block; color: #0b1c12; }
+.na-notify-item p { margin: 3px 0; color: #4a5568; white-space: pre-wrap; overflow-wrap: anywhere; }
+.na-notify-item small { color: #8a94a3; }
+.na-notify-item small a { color: #0d7a3e; }
+.na-notify-item.is-unread { background: #f3faf5; box-shadow: inset 3px 0 0 #1e6b45; }
+.na-notify-empty { margin: 0; padding: 20px 16px; color: #718096; font-size: 13px; text-align: center; }
+
+.patient-notification > span[hidden],
+.notif-dot[hidden] { display: none !important; }
+
+/* Documents tab */
+.na-docs-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.na-doc-list { margin: 16px 0 0; padding: 0; list-style: none; }
+
+.na-doc-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid #efeae1;
+}
+
+.na-doc-list li > i { color: #1e6b45; font-size: 20px; }
+.na-doc-list li > div { flex: 1; min-width: 0; }
+.na-doc-list strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.na-doc-list small { color: #8a94a3; }
+.na-doc-list .na-doc-empty { color: #718096; border-top: 0; }
+
+.na-doc-action {
+  padding: 6px 12px;
+  border: 1px solid #ddd6ca;
+  border-radius: 999px;
+  background: #fff;
+  color: #14472e;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.na-doc-action.is-danger { color: #b42318; }
+
+/* Saved states */
+.appointment-card.is-cancelled { opacity: .6; }
+.appointment-card.is-cancelled h2 { text-decoration: line-through; }
+.appointment-status.appointment-status-cancelled { background: #fde8e8; color: #b42318; }
+.pov-alert-item.is-acknowledged { opacity: .55; }
+.pov-acknowledge-btn:disabled { cursor: default; opacity: .75; }
+.cl2-bookmark-btn.is-bookmarked { color: #14472e; background: #e3f1e8; }
+.patient-activity-list li.na-new strong::after { content: ' · new'; color: #0d7a3e; font-weight: 600; font-size: 12px; }
+.contact-form-status.is-error { color: #b42318; }

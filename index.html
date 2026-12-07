@@ -450,7 +450,7 @@
           </div>
         </div>
         <div class="contact-card-right">
-          <form class="contact-form-new" id="contactForm" onsubmit="handleContactMessage(event)">
+          <form class="contact-form-new" id="contactForm" onsubmit="sendContactMessage(event)">
             <div class="contact-field">
               <label for="contactName">Name</label>
               <input id="contactName" name="name" type="text" placeholder="Your name" autocomplete="name" required>
@@ -572,7 +572,7 @@
       <div class="patient-topbar-actions">
         <span class="patient-space-badge">PATIENT SPACE</span>
         <button class="patient-notification" type="button" aria-label="Notifications"
-          onclick="showToast('Notifications here are not connected to live alerts yet.', 'patientToast')">
+          onclick="toggleNotifications(this)" aria-haspopup="dialog">
           <i class="fa-regular fa-bell"></i><span>2</span>
         </button>
         <div class="patient-user-chip">
@@ -653,7 +653,7 @@
                 <p>Recorded at home and in clinic</p>
               </div>
               <button class="patient-button patient-button-outline" type="button"
-                onclick="showToast('Health readings can't be saved from this page yet.', 'patientToast')"><i
+                onclick="openLogReading()"><i
                   class="fa-solid fa-plus"></i> Log reading</button>
             </header>
             <div class="vitals-content">
@@ -833,7 +833,7 @@
       <div class="patient-topbar-actions">
         <span class="patient-space-badge">PATIENT SPACE</span>
         <button class="patient-notification" type="button" aria-label="Notifications"
-          onclick="showToast('Notifications here are not connected to live alerts yet.', 'profileToast')">
+          onclick="toggleNotifications(this)" aria-haspopup="dialog">
           <i class="fa-regular fa-bell"></i><span>2</span>
         </button>
         <div class="patient-user-chip">
@@ -855,7 +855,7 @@
             reach you.</p>
         </div>
         <button class="patient-button patient-button-primary" type="button"
-          onclick="showToast('Profile editing is not available yet.', 'profileToast')"><i
+          onclick="openEditProfile()"><i
             class="fa-solid fa-pen-to-square"></i> Edit profile</button>
       </div>
       <div class="patient-profile-layout">
@@ -1108,7 +1108,7 @@
       <div class="patient-topbar-actions">
         <span class="patient-space-badge">PATIENT SPACE</span>
         <button class="patient-notification" type="button" aria-label="Notifications"
-          onclick="showToast('Notifications here are not connected to live alerts yet.', 'recordsToast')">
+          onclick="toggleNotifications(this)" aria-haspopup="dialog">
           <i class="fa-regular fa-bell"></i><span>2</span>
         </button>
         <div class="patient-user-chip">
@@ -1430,7 +1430,7 @@
       <div class="patient-topbar-actions">
         <span class="patient-space-badge">PATIENT SPACE</span>
         <button class="patient-notification" type="button" aria-label="Notifications"
-          onclick="showToast('Notifications here are not connected to live alerts yet.', 'appointmentsToast')">
+          onclick="toggleNotifications(this)" aria-haspopup="dialog">
           <i class="fa-regular fa-bell"></i><span>2</span>
         </button>
         <div class="patient-user-chip">
@@ -1451,7 +1451,7 @@
           <p>Review upcoming appointments, request a new slot, and check what happened at past visits.</p>
         </div>
         <button class="patient-button patient-button-primary" type="button"
-          onclick="showToast('Appointment requests can't be sent from this page yet. Please contact your clinic to book.', 'appointmentsToast')">
+          onclick="requestAppointment()">
           <i class="fa-solid fa-plus"></i> Request appointment
         </button>
       </header>
@@ -1477,9 +1477,9 @@
               <span>Dr. Adaeze Okafor · Bayview Women's Health · Room 4</span>
               <div>
                 <button type="button" class="appointment-action appointment-reschedule"
-                  onclick="showToast('Rescheduling can't be sent from this page yet. Please contact your clinic.', 'appointmentsToast')">Reschedule</button>
+                  onclick="rescheduleAppointment(this)">Reschedule</button>
                 <button type="button" class="appointment-action appointment-cancel"
-                  onclick="showToast('This appointment can't be cancelled here yet. Contact your clinic for changes.', 'appointmentsToast')">Cancel</button>
+                  onclick="cancelAppointment(this)">Cancel</button>
               </div>
             </div>
           </article>
@@ -1495,9 +1495,9 @@
               <span>Midwife Ruth Alvarez · Community Room, Bayview Women's Health</span>
               <div>
                 <button type="button" class="appointment-action appointment-reschedule"
-                  onclick="showToast('Rescheduling can't be sent from this page yet. Please contact your clinic.', 'appointmentsToast')">Reschedule</button>
+                  onclick="rescheduleAppointment(this)">Reschedule</button>
                 <button type="button" class="appointment-action appointment-cancel"
-                  onclick="showToast('This appointment can't be cancelled here yet. Contact your clinic for changes.', 'appointmentsToast')">Cancel</button>
+                  onclick="cancelAppointment(this)">Cancel</button>
               </div>
             </div>
           </article>
@@ -1513,9 +1513,9 @@
               <span>Dr. Adaeze Okafor · Imaging Suite, Level 2</span>
               <div>
                 <button type="button" class="appointment-action appointment-reschedule"
-                  onclick="showToast('Rescheduling can't be sent from this page yet. Please contact your clinic.', 'appointmentsToast')">Reschedule</button>
+                  onclick="rescheduleAppointment(this)">Reschedule</button>
                 <button type="button" class="appointment-action appointment-cancel"
-                  onclick="showToast('This appointment can't be cancelled here yet. Contact your clinic for changes.', 'appointmentsToast')">Cancel</button>
+                  onclick="cancelAppointment(this)">Cancel</button>
               </div>
             </div>
           </article>
@@ -1531,9 +1531,9 @@
               <span>Nurse Lena Park · Video call link sent by email</span>
               <div>
                 <button type="button" class="appointment-action appointment-reschedule"
-                  onclick="showToast('Rescheduling can't be sent from this page yet. Please contact your clinic.', 'appointmentsToast')">Reschedule</button>
+                  onclick="rescheduleAppointment(this)">Reschedule</button>
                 <button type="button" class="appointment-action appointment-cancel"
-                  onclick="showToast('This appointment can't be cancelled here yet. Contact your clinic for changes.', 'appointmentsToast')">Cancel</button>
+                  onclick="cancelAppointment(this)">Cancel</button>
               </div>
             </div>
           </article>
@@ -2022,7 +2022,7 @@
                 <span class="pov-alert-tag pov-alert-tag--routine">ROUTINE</span>
               </div>
               <button class="pov-acknowledge-btn" type="button"
-                onclick="showToast('Acknowledgements can't be saved from this page yet.', 'providerToast')"><i
+                onclick="acknowledgeAlerts(this)"><i
                   class="fa-solid fa-check"></i> Acknowledge all</button>
             </section>
 
@@ -2182,7 +2182,7 @@
             <div class="cl2-card-footer">
               <button class="cl2-open-btn" type="button" onclick="openProviderSummary(this)">Open summary</button>
               <button class="cl2-bookmark-btn" type="button" aria-label="Bookmark Maria Santos"
-                onclick="showToast('Bookmarks can't be saved from this page yet.', 'providerToast')"><i
+                onclick="toggleBookmark(this)" aria-pressed="false"><i
                   class="fa-regular fa-bookmark"></i></button>
             </div>
           </article>
@@ -2209,7 +2209,7 @@
             <div class="cl2-card-footer">
               <button class="cl2-open-btn" type="button" onclick="openProviderSummary(this)">Open summary</button>
               <button class="cl2-bookmark-btn" type="button" aria-label="Bookmark Amara Bello"
-                onclick="showToast('Bookmarks can't be saved from this page yet.', 'providerToast')"><i
+                onclick="toggleBookmark(this)" aria-pressed="false"><i
                   class="fa-regular fa-bookmark"></i></button>
             </div>
           </article>
@@ -2235,7 +2235,7 @@
             <div class="cl2-card-footer">
               <button class="cl2-open-btn" type="button" onclick="openProviderSummary(this)">Open summary</button>
               <button class="cl2-bookmark-btn" type="button" aria-label="Bookmark Priya Raman"
-                onclick="showToast('Bookmarks can't be saved from this page yet.', 'providerToast')"><i
+                onclick="toggleBookmark(this)" aria-pressed="false"><i
                   class="fa-regular fa-bookmark"></i></button>
             </div>
           </article>
@@ -2262,7 +2262,7 @@
             <div class="cl2-card-footer">
               <button class="cl2-open-btn" type="button" onclick="openProviderSummary(this)">Open summary</button>
               <button class="cl2-bookmark-btn" type="button" aria-label="Bookmark Hannah Cole"
-                onclick="showToast('Bookmarks can't be saved from this page yet.', 'providerToast')"><i
+                onclick="toggleBookmark(this)" aria-pressed="false"><i
                   class="fa-regular fa-bookmark"></i></button>
             </div>
           </article>
@@ -2288,7 +2288,7 @@
             <div class="cl2-card-footer">
               <button class="cl2-open-btn" type="button" onclick="openProviderSummary(this)">Open summary</button>
               <button class="cl2-bookmark-btn" type="button" aria-label="Bookmark Sofia Marchetti"
-                onclick="showToast('Bookmarks can't be saved from this page yet.', 'providerToast')"><i
+                onclick="toggleBookmark(this)" aria-pressed="false"><i
                   class="fa-regular fa-bookmark"></i></button>
             </div>
           </article>
@@ -2518,7 +2518,7 @@
       <div class="patient-topbar-actions">
         <span class="patient-space-badge">PATIENT SPACE</span>
         <button class="patient-notification" type="button" aria-label="Notifications"
-          onclick="showToast('Notifications here are not connected to live alerts yet.', 'postpartumToast')">
+          onclick="toggleNotifications(this)" aria-haspopup="dialog">
           <i class="fa-regular fa-bell"></i><span>2</span>
         </button>
         <div class="patient-user-chip">
@@ -2539,7 +2539,7 @@
           <p>Everything prepared for the first six weeks after birth — checklists, newborn reviews, and support.</p>
         </div>
         <button class="patient-button patient-button-light" type="button"
-          onclick="showToast('Care information can't be shared from this page yet.', 'postpartumToast')"><i
+          onclick="shareCarePlan(this)"><i
             class="fa-solid fa-share-nodes"></i> Share with care team</button>
       </header>
 
@@ -2654,9 +2654,9 @@
       </nav>
       <div class="app-bar-right">
         <span class="admin-space-badge">ADMIN</span>
-        <button class="notif-btn" aria-label="Notifications"
-          onclick="showAdminToast('Notifications here are not connected to live alerts yet.')"><i
-            class="fa-regular fa-bell"></i><span class="notif-dot">1</span></button>
+        <button class="notif-btn" type="button" aria-label="Contact form messages" aria-haspopup="dialog"
+          onclick="toggleAdminMessages(this)"><i
+            class="fa-regular fa-bell"></i><span class="notif-dot" id="adminMessageCount" hidden>0</span></button>
         <div class="user-chip">
           <div class="user-avatar admin-avatar">IC</div>
           <div class="user-info"><span class="user-name">Iris Chen</span><span class="user-meta">System
@@ -3169,6 +3169,7 @@
   <script src="js/provider.js"></script>
   <!-- JS — app initialisation (runs last) -->
   <script src="js/caretaker.js"></script>
+  <script src="js/patient-actions.js"></script>
   <script src="js/init.js"></script>
 
 </body>
