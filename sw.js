@@ -38,6 +38,7 @@ const urlsToCache = [
   '/css/pages-polish.css',
   '/css/booking.css',
   '/css/landing-bg.css',
+  '/css/sidebar.css',
   '/css/design-upgrade.css',
   // JS
   '/js/breakpoints.js',
