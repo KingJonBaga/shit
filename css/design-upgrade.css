@@ -666,8 +666,9 @@ html {
 }
 
 /* Welcome block */
+/* No extra padding: the header lines up with the cards and sits at the top, like the other dashboards */
 .patient-welcome {
-  padding: 28px 28px 0;
+  padding: 0;
 }
 
 .patient-eyebrow {
