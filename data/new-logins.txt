@@ -1,13 +1,18 @@
-New sign-in details. Keep this file private; it is not part of the code.
+Sign-in details for every account (passwords set by role on 2026-12-08).
 
-a.rahman@mhms.example  GBmMY-4S6J6j
-admn@example.com z
-d.cruz@mhms.example  6_54yGQn5Gm9
-e.reyes@mhms.example  xSXvEfQgn59M
-invitee.1795457597236@example.com  -6irbrw9HzJS
-l.park@mhms.example  FN1w9QwUCClB
-maria.santos@example.com  kM2WAZ53JI1b
-nina.flores@example.com  juXOj2bkwWI5
-test.patient.1795454415323@example.com  51i3-ptVfmZ-
-ui.patient.1795454420104@example.com  6dJqup4y5PH7
-ui.test.1795455547996@example.com  uogABwb6Tm2T
+maria.santos@gmail.com                        mother     patient2026
+nina.flores@example.com                       mother     patient2026
+a.rahman@gmail.com                            physician  doctor2026
+e.reyes@mhms.example                          physician  doctor2026
+l.park@mhms.example                           midwife    midwife2026
+d.cruz@mhms.example                           caretaker  caretaker2026
+admin@gmail.com                               sysadmin   admin2026
+test.patient.1795454415323@example.com        mother     patient2026
+ui.patient.1795454420104@example.com          mother     patient2026
+ui.test.1795455547996@example.com             mother     patient2026
+invitee.1795457597236@example.com             midwife    midwife2026
+b.reyes@bhw.example                           bhw        bhw2026
+c.lim@rhu.example                             midwife    midwife2026
+a.okafor@rhu.example                          physician  doctor2026
+rhu.admin@rhu.example                         rhu_admin  admin2026
+bagakingjon@gmail.com                         mother     patient2026
