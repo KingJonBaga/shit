@@ -1,0 +1,13 @@
+New sign-in details. Keep this file private; it is not part of the code.
+
+a.rahman@mhms.example  GBmMY-4S6J6j
+admn@example.com z
+d.cruz@mhms.example  6_54yGQn5Gm9
+e.reyes@mhms.example  xSXvEfQgn59M
+invitee.1795457597236@example.com  -6irbrw9HzJS
+l.park@mhms.example  FN1w9QwUCClB
+maria.santos@example.com  kM2WAZ53JI1b
+nina.flores@example.com  juXOj2bkwWI5
+test.patient.1795454415323@example.com  51i3-ptVfmZ-
+ui.patient.1795454420104@example.com  6dJqup4y5PH7
+ui.test.1795455547996@example.com  uogABwb6Tm2T

@@ -1,3 +1,5 @@
 node_modules/
-data/
+# SQLite temporary files (their changes are saved into caap.db)
+data/*.db-wal
+data/*.db-shm
 __pycache__/
