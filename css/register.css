@@ -34,3 +34,19 @@
 .register-card .ln-error:empty {
   display: none;
 }
+/* Date of birth and due date side by side */
+.register-row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 14px;
+}
+
+.ln-optional {
+  color: #8a94a3;
+  font-weight: 500;
+  font-size: .9em;
+}
+
+@media (max-width: 520px) {
+  .register-row-2 { grid-template-columns: 1fr; }
+}

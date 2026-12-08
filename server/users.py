@@ -9,6 +9,7 @@ import sqlite3
 from datetime import timedelta
 from pathlib import Path
 
+import patient_records
 from common import account_id, query_all, query_one, sql_time, text, transaction, table_columns, utc_now
 
 SEED_PATH = Path(__file__).resolve().parent / "seed-users.json"
@@ -164,16 +165,25 @@ def register_patient(db, data):
         return {"status": 400, "error": "Please enter a valid email address."}
     if len(clean_password) < 8:
         return {"status": 400, "error": "Password must be at least 8 characters."}
+    details, problem = patient_records.check_registration_details(data)
+    if problem:
+        return {"status": 400, "error": problem}
+    if query_one(db, "SELECT id FROM users WHERE email = ?", (clean_email,)):
+        return {"status": 409, "error": "An account with this email already exists. Try signing in."}
+    # The account, her profile and her caseload entry are saved together, or not at all.
     try:
-        cursor = db.execute(
-            "INSERT INTO users (email, name, role, password_hash) VALUES (?, ?, ?, ?)",
-            (clean_email, clean_name, role, hash_password(clean_password)),
-        )
+        with transaction(db):
+            cursor = db.execute(
+                "INSERT INTO users (email, name, role, password_hash) VALUES (?, ?, ?, ?)",
+                (clean_email, clean_name, role, hash_password(clean_password)),
+            )
+            user = {"id": cursor.lastrowid, "email": clean_email, "name": clean_name, "role": role}
+            patient_records.create_registration_records(db, user, details)
     except sqlite3.IntegrityError as error:
         if "UNIQUE" in str(error):
             return {"status": 409, "error": "An account with this email already exists. Try signing in."}
         raise
-    return {"user": {"id": cursor.lastrowid, "email": clean_email, "name": clean_name, "role": role}}
+    return {"user": user}
 
 
 # ── Password reset ─────────────────────────────────────────

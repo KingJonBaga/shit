@@ -516,6 +516,25 @@ class App:
             app.audit(ctx, "appointment_booked", f"{result['booking']['starts_on']} {result['booking']['starts_at']}")
             return 201, {"booking": result["booking"]}
 
+        def bookings_recent(ctx):
+            items = bookings_module.recent_bookings(db)
+            return 200, {"bookings": items, "unseen": sum(1 for b in items if not b["seen"])}
+
+        def booking_seen(ctx):
+            try:
+                visit_id = int(ctx["params"]["id"])
+            except (TypeError, ValueError):
+                raise HttpError(404, "Booking not found")
+            if not bookings_module.mark_seen(db, visit_id):
+                raise HttpError(404, "Booking not found")
+            app.audit(ctx, "booking_seen", str(visit_id))
+            return 200, {"ok": True}
+
+        def bookings_seen_all(ctx):
+            changed = bookings_module.mark_seen(db)
+            app.audit(ctx, "bookings_seen", f"count={changed}")
+            return 200, {"ok": True, "changed": changed}
+
         def bookings_mine(ctx):
             return 200, {"bookings": bookings_module.my_bookings(db, ctx["user"])}
 
@@ -830,6 +849,9 @@ class App:
             Route("GET",  "/api/bookings/availability", bookings_module.BOOKING_ROLES, availability_get),
             Route("POST", "/api/bookings", bookings_module.BOOKING_ROLES, booking_create),
             Route("GET",  "/api/bookings/mine", bookings_module.BOOKING_ROLES, bookings_mine),
+            Route("GET",  "/api/bookings/recent", CARE_TEAM, bookings_recent),
+            Route("POST", "/api/bookings/seen", CARE_TEAM, bookings_seen_all),
+            Route("PATCH", "/api/bookings/:id/seen", CARE_TEAM, booking_seen),
             Route("POST", "/api/education", education_module.EDUCATION_WRITE_ROLES, education_create),
             Route("GET",  "/api/education", list(education_module.EDUCATION_STAFF_ROLES) + ["mother"], education_list),
             Route("POST", "/api/checklists",     CHECKLIST_CREATE_ROLES, checklist_create),

@@ -48,7 +48,13 @@ function markAllProviderNotificationsRead() {
 
 /* ── Schedule data & rendering ─────────────────────── */
 
-const BOARD_WEEK_START = '2026-11-30'; // Monday shown on the week board (matches server/visits.js)
+// Monday of the week shown on the week board. Starts on the current week; the arrows move it.
+function mondayOf(day) {
+  const d = new Date(day.getFullYear(), day.getMonth(), day.getDate());
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+let BOARD_WEEK_START = mondayOf(new Date());
 
 function addBoardDays(isoDate, days) {
   const [y, m, d] = isoDate.split('-').map(Number);
@@ -67,9 +73,28 @@ const providerDays = [
   { id: 'thu', short: 'Thu', label: 'Thursday',  offset: 3, slots: 8, nearCapacity: true },
   { id: 'fri', short: 'Fri', label: 'Friday',    offset: 4, slots: 8 }
 ];
-providerDays.forEach(day => {
-  day.date = formatBoardDate(addBoardDays(BOARD_WEEK_START, day.offset));
-});
+function setBoardWeekDates() {
+  const today = mondayOf(new Date()) === BOARD_WEEK_START ? new Date().getDay() - 1 : -1;
+  providerDays.forEach(day => {
+    day.date = formatBoardDate(addBoardDays(BOARD_WEEK_START, day.offset));
+    day.today = day.offset === today;
+  });
+  const label = document.getElementById('schWeekLabel');
+  if (label) {
+    label.textContent = `${providerDays[0].date} – ${providerDays[4].date}`
+      + (today >= 0 || mondayOf(new Date()) === BOARD_WEEK_START ? ' · this week' : '');
+  }
+}
+setBoardWeekDates();
+
+// Moves the week board by a number of weeks (0 = back to this week).
+function changeScheduleWeek(weeks) {
+  BOARD_WEEK_START = weeks === 0 ? mondayOf(new Date()) : addBoardDays(BOARD_WEEK_START, weeks * 7);
+  setBoardWeekDates();
+  providerAppointments.splice(0, providerAppointments.length);
+  renderProviderSchedule();
+  loadProviderSchedule();
+}
 
 // Visits for the board week, loaded from the database by loadProviderSchedule().
 const providerAppointments = [];
@@ -575,6 +600,8 @@ async function loadCaseloadNotes() {
 function focusCaseloadNote() {
   const input = document.getElementById('providerCareNote');
   if (!input) return;
+  // The note box is on the Caseload panel, so open that panel first.
+  if (!input.offsetParent && typeof showProviderPanel === 'function') showProviderPanel('patients');
   input.scrollIntoView({ behavior: 'smooth', block: 'center' });
   input.focus();
 }

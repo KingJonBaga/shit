@@ -111,7 +111,7 @@ class VisitRecordsTests(unittest.TestCase):
 
     def test_mother_role_cannot_access_visits(self):
         self.req("POST", "/api/register",
-                 body={"name": "M Role", "email": "mrole@example.com", "password": "longenough9"})
+                 body={"phone": "0917 123 4567", "dateOfBirth": "1996-03-14", "address": "12 Mabini St, Poblacion", "name": "M Role", "email": "mrole@example.com", "password": "longenough9"})
         tok = self.client.sign_in("mrole@example.com", "longenough9")
         self.assertEqual(self.req("GET", f"/api/mothers/{self.mid}/prenatal", token=tok).status, 403)
 

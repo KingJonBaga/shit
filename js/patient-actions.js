@@ -30,6 +30,7 @@ const NA_PROFILE_COLUMNS = {
   'Street address': 'street_address', 'City / postcode': 'city_postcode', 'Occupation': 'occupation',
   'Marital status': 'marital_status', 'Preferred language': 'preferred_language',
   'Blood type': 'blood_type', 'Height': 'height', 'Pre-pregnancy weight': 'pre_pregnancy_weight',
+  'Expected due date': 'expected_due_date',
   'Contact name': 'emergency_contact_name', 'Relationship': 'emergency_contact_relationship',
   'Contact phone': 'emergency_contact_phone', 'Provider': 'insurance_provider',
   'Policy number': 'insurance_policy_number', 'Coverage': 'insurance_coverage',

@@ -3,7 +3,7 @@ import json
 import os
 from pathlib import Path
 
-from common import open_connection, query_all, query_one, transaction
+from common import open_connection, query_all, query_one, table_columns, transaction
 import users
 import sessions
 import audit
@@ -19,6 +19,7 @@ import referrals as referrals_module
 import reminders as reminders_module
 import sync as sync_module
 import patient_records
+import bookings as bookings_module
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_DB_PATH = HERE.parent / "data" / "caap.db"
@@ -72,12 +73,16 @@ def open_database(file=None, shared_password=None):
         )
         """
     )
+    if "user_id" not in table_columns(db, "patients"):
+        # Links a caseload record to the mother's own account (set when she registers).
+        db.execute("ALTER TABLE patients ADD COLUMN user_id INTEGER")
     seed_if_empty(db)
     users.setup_users(db, shared_password=shared_password, logins_file=logins_file)
     users.setup_password_resets(db)
     sessions.setup_sessions(db)
     audit.setup_audit(db)
     visits.setup_visits(db)
+    bookings_module.setup_bookings(db)
     caretaker.setup_caretaker(db)
     notes.setup_notes(db)
     mothers_module.setup_mothers(db)
@@ -89,6 +94,7 @@ def open_database(file=None, shared_password=None):
     reminders_module.setup_reminders(db)
     sync_module.setup_sync(db)
     patient_records.setup_patient_records(db)
+    patient_records.backfill_registered_mothers(db)
     return db
 
 

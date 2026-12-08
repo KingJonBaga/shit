@@ -81,6 +81,29 @@
           </div>
 
           <div class="ln-field">
+            <label for="registerPhone">Mobile number</label>
+            <input type="tel" id="registerPhone" name="phone" placeholder="09XX XXX XXXX" autocomplete="tel">
+            <span class="ln-error" id="registerPhoneError"></span>
+          </div>
+          <div class="register-row-2">
+            <div class="ln-field">
+              <label for="registerDob">Date of birth</label>
+              <input type="date" id="registerDob" name="dateOfBirth" autocomplete="bday">
+              <span class="ln-error" id="registerDobError"></span>
+            </div>
+            <div class="ln-field">
+              <label for="registerDue">Expected due date <span class="ln-optional">(if known)</span></label>
+              <input type="date" id="registerDue" name="dueDate">
+              <span class="ln-error" id="registerDueError"></span>
+            </div>
+          </div>
+          <div class="ln-field">
+            <label for="registerAddress">Home address</label>
+            <input type="text" id="registerAddress" name="address" placeholder="House no., street, barangay, town"
+              autocomplete="street-address">
+            <span class="ln-error" id="registerAddressError"></span>
+          </div>
+          <div class="ln-field">
             <label for="registerPassword">Password</label>
             <input type="password" id="registerPassword" name="password" placeholder="At least 8 characters"
               autocomplete="new-password">
@@ -903,14 +926,14 @@
           </section>
         </aside>
         <div class="profile-main patient-profile-main">
-          <div class="profile-tabs profile-tab-nav" aria-hidden="true">
-            <button class="profile-tab active" tabindex="-1" onclick="switchTab(this,'profile-info')">Profile</button>
-            <button class="profile-tab" tabindex="-1" onclick="switchTab(this,'medical-info')">Medical History</button>
-            <button class="profile-tab" tabindex="-1" onclick="switchTab(this,'prenatal-info')">Prenatal
+          <div class="profile-tabs profile-tab-nav">
+            <button type="button" class="profile-tab active" onclick="switchTab(this,'profile-info')">Profile</button>
+            <button type="button" class="profile-tab" onclick="switchTab(this,'medical-info')">Medical History</button>
+            <button type="button" class="profile-tab" onclick="switchTab(this,'prenatal-info')">Prenatal
               Records</button>
-            <button class="profile-tab" tabindex="-1" onclick="switchTab(this,'postpartum-info')">Postpartum
+            <button type="button" class="profile-tab" onclick="switchTab(this,'postpartum-info')">Postpartum
               Checklist</button>
-            <button class="profile-tab" tabindex="-1" onclick="switchTab(this,'documents-info')">Documents</button>
+            <button type="button" class="profile-tab" onclick="switchTab(this,'documents-info')">Documents</button>
           </div>
           <div class="tab-panel active" id="profile-info">
             <section class="patient-profile-section">
@@ -962,6 +985,9 @@
                 </div>
                 <div class="patient-profile-field"><label>Pre-pregnancy weight</label>
                   <div>58.0 kg</div>
+                </div>
+                <div class="patient-profile-field"><label>Expected due date</label>
+                  <div>2027-01-09</div>
                 </div>
               </div>
             </section>
@@ -1692,10 +1718,10 @@
         </div>
         <div class="pov-greeting-actions">
           <button class="pov-btn-outline" type="button"
-            onclick="document.getElementById('caretakerTasksCard').scrollIntoView({ behavior: 'smooth' })"><i
+            onclick="jumpToCard('caretakerTasksCard')"><i
               class="fa-solid fa-list-check"></i> My tasks</button>
           <button class="pov-btn-primary" type="button"
-            onclick="document.getElementById('caretakerMessagesCard').scrollIntoView({ behavior: 'smooth' })"><i
+            onclick="jumpToCard('caretakerMessagesCard')"><i
               class="fa-regular fa-envelope"></i> Messages</button>
         </div>
       </div>
@@ -1926,6 +1952,18 @@
           </article>
         </div>
 
+        <!-- Visits mothers booked themselves -->
+        <section class="pov-card new-bookings-card" aria-labelledby="povBookingsTitle">
+          <div class="pov-card-head">
+            <div>
+              <h2 class="pov-card-title" id="povBookingsTitle">New appointments</h2>
+              <p class="pov-card-sub">Visits mothers booked themselves from their dashboard.</p>
+            </div>
+            <button class="pov-text-btn" type="button" onclick="markAllBookingsSeen(this)">Mark all seen</button>
+          </div>
+          <div class="new-bookings-list" aria-live="polite"></div>
+        </section>
+
         <!-- Two-column body: clinic list left, alerts right -->
         <div class="pov-body-cols">
 
@@ -2122,6 +2160,149 @@
           </div>
         </section>
 
+      </section>
+
+      <!-- Midwife overview: shown instead of the doctor's overview when a midwife signs in -->
+      <section class="provider-panel mw-overview" id="provider-midwife-overview">
+        <div class="mw-hero">
+          <div class="mw-hero-copy">
+            <p class="mw-eyebrow"><i class="fa-solid fa-person-pregnant"></i> MIDWIFE SPACE</p>
+            <h1 class="mw-greeting" id="midwifeGreeting">Good morning.</h1>
+            <p class="mw-hero-sub">Your mothers, today's round and the births to prepare for.</p>
+            <div class="mw-hero-actions">
+              <button class="mw-btn-light" type="button" onclick="openMidwifeVisitNote()"><i
+                  class="fa-solid fa-notes-medical"></i> Record a visit</button>
+              <button class="mw-btn-ghost" type="button"
+                onclick="showProviderPanel('patients', document.querySelector('[data-provider-panel=patients]'))"><i
+                  class="fa-solid fa-users"></i> My mothers</button>
+            </div>
+          </div>
+          <dl class="mw-hero-stats">
+            <div><dt>Mothers in care</dt><dd id="mwStatMothers">24</dd></div>
+            <div><dt>Due in 4 weeks</dt><dd id="mwStatDue">3</dd></div>
+            <div><dt>Visits today</dt><dd id="mwStatVisits">4</dd></div>
+            <div><dt>New bookings</dt><dd id="mwStatBookings">0</dd></div>
+          </dl>
+        </div>
+
+        <section class="mw-card new-bookings-card" aria-labelledby="mwBookingsTitle">
+          <div class="mw-card-head">
+            <div>
+              <h2 id="mwBookingsTitle"><i class="fa-regular fa-calendar-plus"></i> New appointments</h2>
+              <p>Visits mothers booked themselves from their dashboard.</p>
+            </div>
+            <button class="mw-text-btn" type="button" onclick="markAllBookingsSeen(this)">Mark all seen</button>
+          </div>
+          <div class="new-bookings-list" aria-live="polite"></div>
+        </section>
+
+        <div class="mw-grid">
+          <section class="mw-card mw-round" aria-labelledby="mwRoundTitle">
+            <div class="mw-card-head">
+              <div>
+                <h2 id="mwRoundTitle"><i class="fa-solid fa-route"></i> Today's round</h2>
+                <p><span id="mwRoundDone">0</span> of 4 done</p>
+              </div>
+            </div>
+            <ol class="mw-timeline">
+              <li data-round-id="r1">
+                <span class="mw-time">08:30</span>
+                <div class="mw-stop">
+                  <strong>Maria Santos</strong>
+                  <span>Prenatal check · 28 weeks · clinic room 4</span>
+                </div>
+                <button type="button" class="mw-done-btn" onclick="toggleRoundStop(this)" aria-pressed="false"><i
+                    class="fa-solid fa-check"></i> Done</button>
+              </li>
+              <li data-round-id="r2">
+                <span class="mw-time">10:00</span>
+                <div class="mw-stop">
+                  <strong>Hannah Cole</strong>
+                  <span>Home visit · postpartum day 21 · feeding support</span>
+                </div>
+                <button type="button" class="mw-done-btn" onclick="toggleRoundStop(this)" aria-pressed="false"><i
+                    class="fa-solid fa-check"></i> Done</button>
+              </li>
+              <li data-round-id="r3">
+                <span class="mw-time">13:30</span>
+                <div class="mw-stop">
+                  <strong>Amara Bello</strong>
+                  <span>BP check · 34 weeks · repeat reading</span>
+                </div>
+                <button type="button" class="mw-done-btn" onclick="toggleRoundStop(this)" aria-pressed="false"><i
+                    class="fa-solid fa-check"></i> Done</button>
+              </li>
+              <li data-round-id="r4">
+                <span class="mw-time">15:00</span>
+                <div class="mw-stop">
+                  <strong>Antenatal class</strong>
+                  <span>Session 3 · labour positions and breathing · community room</span>
+                </div>
+                <button type="button" class="mw-done-btn" onclick="toggleRoundStop(this)" aria-pressed="false"><i
+                    class="fa-solid fa-check"></i> Done</button>
+              </li>
+            </ol>
+          </section>
+
+          <section class="mw-card mw-due" aria-labelledby="mwDueTitle">
+            <div class="mw-card-head">
+              <div>
+                <h2 id="mwDueTitle"><i class="fa-solid fa-baby"></i> Due soon</h2>
+                <p>Birth plans to confirm before the due date</p>
+              </div>
+            </div>
+            <ul class="mw-due-list">
+              <li>
+                <span class="mw-due-days"><strong>12</strong><small>days</small></span>
+                <div><strong>Amara Bello</strong><span>Due 20 Dec · birth plan drafted</span></div>
+                <button type="button" class="mw-chip-btn" onclick="openProviderSummaryById('PT-1038')">Summary</button>
+              </li>
+              <li>
+                <span class="mw-due-days"><strong>19</strong><small>days</small></span>
+                <div><strong>Sofia Marchetti</strong><span>Due 27 Dec · birth plan not started</span></div>
+                <button type="button" class="mw-chip-btn" onclick="openProviderSummaryById('PT-1052')">Summary</button>
+              </li>
+              <li>
+                <span class="mw-due-days"><strong>27</strong><small>days</small></span>
+                <div><strong>Maria Santos</strong><span>Due 09 Jan · birth plan agreed</span></div>
+                <button type="button" class="mw-chip-btn" onclick="openProviderSummaryById('MH-2025-0148')">Summary</button>
+              </li>
+            </ul>
+          </section>
+
+          <section class="mw-card mw-postpartum" aria-labelledby="mwPostTitle">
+            <div class="mw-card-head">
+              <div>
+                <h2 id="mwPostTitle"><i class="fa-solid fa-hand-holding-heart"></i> Postpartum follow-up</h2>
+                <p>Checks after birth: day 3, day 7 and week 6</p>
+              </div>
+            </div>
+            <ul class="mw-post-list">
+              <li><span class="mw-day-chip">Day 21</span>
+                <div><strong>Hannah Cole</strong><span>Mood screening due this week</span></div>
+                <button type="button" class="mw-chip-btn" onclick="openProviderSummaryById('PT-1046')">Open</button>
+              </li>
+              <li><span class="mw-day-chip">Week 2</span>
+                <div><strong>Janelle Reyes</strong><span>Baby weight check and feeding</span></div>
+                <button type="button" class="mw-chip-btn" onclick="openProviderSummaryById('MH-2025-0109')">Open</button>
+              </li>
+            </ul>
+          </section>
+
+          <section class="mw-card mw-class" aria-labelledby="mwClassTitle">
+            <div class="mw-card-head">
+              <div>
+                <h2 id="mwClassTitle"><i class="fa-solid fa-people-group"></i> Antenatal class</h2>
+                <p>Session 3 · today 15:00 · community room</p>
+              </div>
+            </div>
+            <p class="mw-class-topic">Labour positions and breathing practice. Partners welcome.</p>
+            <div class="mw-class-meter" role="img" aria-label="8 of 12 places taken"><span style="width:66%"></span></div>
+            <p class="mw-class-meta">8 of 12 places taken</p>
+            <button type="button" class="mw-btn-outline" onclick="openMidwifeVisitNote('Antenatal class · session 3')"><i
+                class="fa-solid fa-pen"></i> Write class notes</button>
+          </section>
+        </div>
       </section>
 
       <section class="provider-panel" id="provider-patients">
@@ -2400,6 +2581,14 @@
               drill into a <span class="sch-link-text">single clinic day</span> when you need the detail.</p>
           </div>
           <div class="sch-head-actions">
+            <div class="sch-week-nav" role="group" aria-label="Week shown">
+              <button type="button" class="sch-week-btn" aria-label="Previous week" onclick="changeScheduleWeek(-1)"><i
+                  class="fa-solid fa-chevron-left"></i></button>
+              <button type="button" class="sch-week-label" id="schWeekLabel" title="Back to this week"
+                onclick="changeScheduleWeek(0)"></button>
+              <button type="button" class="sch-week-btn" aria-label="Next week" onclick="changeScheduleWeek(1)"><i
+                  class="fa-solid fa-chevron-right"></i></button>
+            </div>
             <div class="sch-view-toggle" role="group" aria-label="Schedule view">
               <button type="button" class="sch-view-btn active" id="providerWeekViewButton"
                 onclick="setProviderScheduleView('week', this)">Week board</button>
@@ -3062,10 +3251,10 @@
         </div>
         <div class="pov-greeting-actions">
           <button class="pov-btn-outline" type="button"
-            onclick="document.getElementById('bhwVisitsCard').scrollIntoView({ behavior: 'smooth' })">
+            onclick="jumpToCard('bhwVisitsCard')">
             <i class="fa-solid fa-house-medical"></i> Visits</button>
           <button class="pov-btn-primary" type="button"
-            onclick="document.getElementById('bhwReferralsCard').scrollIntoView({ behavior: 'smooth' })">
+            onclick="jumpToCard('bhwReferralsCard')">
             <i class="fa-solid fa-people-arrows-left-right"></i> Referrals</button>
         </div>
       </div>
@@ -3170,6 +3359,7 @@
   <!-- JS — app initialisation (runs last) -->
   <script src="js/caretaker.js"></script>
   <script src="js/patient-actions.js"></script>
+  <script src="js/care-team.js"></script>
   <script src="js/init.js"></script>
 
 </body>

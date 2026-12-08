@@ -2,7 +2,7 @@
 
 Every row belongs to one user account (users.id), so each mother only ever sees her own data.
 
-patient_profiles              — one row per mother: contact details, baseline and emergency contact
+patient_profiles              — one row per mother: contact details, due date, baseline and emergency contact
 patient_readings              — blood pressure, weight and other readings she logs at home
 patient_checklist_items       — which checklist items she has ticked (care plan, visit prep, postpartum)
 patient_appointment_requests  — reschedule and cancel requests for her visits
@@ -11,14 +11,15 @@ patient_documents             — files she uploads (scans, lab results, letters
 import base64
 import binascii
 import re
+from datetime import date, timedelta
 
-from common import query_all, query_one
+from common import account_id, query_all, query_one, table_columns
 
 PATIENT_ROLES = ["mother", "patient"]
 
 # Profile fields the patient pages can edit, in the order they are shown.
 PROFILE_COLUMNS = [
-    "full_name", "date_of_birth", "phone", "email", "street_address", "city_postcode",
+    "full_name", "date_of_birth", "phone", "email", "street_address", "city_postcode", "expected_due_date",
     "occupation", "marital_status", "preferred_language",
     "blood_type", "height", "pre_pregnancy_weight",
     "emergency_contact_name", "emergency_contact_relationship", "emergency_contact_phone",
@@ -44,6 +45,11 @@ def setup_patient_records(db):
         )
         """
     )
+    # Databases made before a column was added get it here.
+    existing = table_columns(db, "patient_profiles")
+    for column in PROFILE_COLUMNS:
+        if column not in existing:
+            db.execute(f"ALTER TABLE patient_profiles ADD COLUMN {column} TEXT NOT NULL DEFAULT ''")
     db.execute(
         """
         CREATE TABLE IF NOT EXISTS patient_readings (
@@ -163,25 +169,37 @@ def get_record(db, user):
 # ── Profile ──────────────────────────────────────────────────────────────────
 
 def save_profile(db, user, data):
+    """Saves the profile fields that were sent; fields not sent keep their saved value."""
     values = {}
     for column in PROFILE_COLUMNS:
+        if column not in data:
+            continue
         value = str(data.get(column) or "").strip()
         if len(value) > 200:
             return _error(400, "Each profile field can be up to 200 characters.")
         values[column] = value
-    if not values["full_name"]:
+    if not values.get("full_name", "x"):
         return _error(400, "Enter your full name.")
-    if values["email"] and not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", values["email"]):
+    if values.get("email") and not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", values["email"]):
         return _error(400, "Enter a valid email address.")
-    columns = ", ".join(PROFILE_COLUMNS)
-    placeholders = ", ".join("?" for _ in PROFILE_COLUMNS)
-    updates = ", ".join(f"{column} = excluded.{column}" for column in PROFILE_COLUMNS)
-    db.execute(
-        f"""INSERT INTO patient_profiles (user_id, {columns}) VALUES (?, {placeholders})
-            ON CONFLICT(user_id) DO UPDATE SET {updates}, updated_at = datetime('now')""",
-        (user["id"], *values.values()),
-    )
-    return {"profile": values}
+    if values.get("expected_due_date") and not _parse_date(values["expected_due_date"]):
+        return _error(400, "Enter the due date as YYYY-MM-DD.")
+    if not query_one(db, "SELECT user_id FROM patient_profiles WHERE user_id = ?", (user["id"],)):
+        db.execute(
+            "INSERT INTO patient_profiles (user_id, full_name, email) VALUES (?, ?, ?)",
+            (user["id"], user.get("name") or "", user.get("email") or ""),
+        )
+    if values:
+        assignments = ", ".join(f"{column} = ?" for column in values)
+        db.execute(
+            f"UPDATE patient_profiles SET {assignments}, updated_at = datetime('now') WHERE user_id = ?",
+            (*values.values(), user["id"]),
+        )
+    if values.get("full_name"):
+        # Keep the caseload the care team sees in step with her name.
+        db.execute("UPDATE patients SET name = ? WHERE user_id = ?", (values["full_name"], user["id"]))
+    profile = query_one(db, "SELECT * FROM patient_profiles WHERE user_id = ?", (user["id"],))
+    return {"profile": {column: profile[column] for column in PROFILE_COLUMNS}}
 
 
 # ── Readings ─────────────────────────────────────────────────────────────────
@@ -308,3 +326,112 @@ def get_document(db, user, document_id):
 def delete_document(db, user, document_id):
     cursor = db.execute("DELETE FROM patient_documents WHERE id = ? AND user_id = ?", (document_id, user["id"]))
     return cursor.rowcount > 0
+
+
+# ── Registration ─────────────────────────────────────────────────────────────
+
+PHONE_RE = re.compile(r"^\+?[0-9 ()\-]{7,20}$")
+DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def _parse_date(value):
+    if not DATE_RE.match(str(value or "")):
+        return None
+    try:
+        return date.fromisoformat(value)
+    except ValueError:
+        return None
+
+
+def check_registration_details(data, today=None):
+    """Checks the details a mother gives when she signs up.
+    Returns ({column: value}, None) or (None, error message)."""
+    today = today or date.today()
+    phone = str(data.get("phone") or "").strip()
+    address = str(data.get("address") or "").strip()
+    born = _parse_date(data.get("dateOfBirth"))
+    due_text = str(data.get("dueDate") or "").strip()
+    if not PHONE_RE.match(phone):
+        return None, "Please enter a valid phone number."
+    if not born:
+        return None, "Please enter your date of birth."
+    age = (today - born).days / 365.25
+    if not 10 <= age <= 60:
+        return None, "Please check your date of birth."
+    if len(address) < 3 or len(address) > 200:
+        return None, "Please enter your home address."
+    due = None
+    if due_text:
+        due = _parse_date(due_text)
+        if not due or not (today - timedelta(weeks=8) <= due <= today + timedelta(weeks=42)):
+            return None, "Please check your expected due date."
+    return {
+        "phone": phone,
+        "date_of_birth": born.isoformat(),
+        "street_address": address,
+        "expected_due_date": due.isoformat() if due else "",
+    }, None
+
+
+def _gestation(due, today):
+    """Weeks and days of pregnancy from the due date (40 weeks), or '' when unknown."""
+    if not due:
+        return ""
+    days = 280 - (due - today).days
+    if days < 0:
+        return ""
+    if days > 280:
+        return f"Postpartum · week {max(1, (days - 280) // 7)}"
+    return f"{days // 7}w {days % 7}d"
+
+
+def create_registration_records(db, user, details, today=None):
+    """Saves a new mother's profile and adds her to the care team's caseload."""
+    today = today or date.today()
+    profile = {column: "" for column in PROFILE_COLUMNS}
+    profile.update(full_name=user["name"], email=user["email"], **details)
+    columns = ", ".join(PROFILE_COLUMNS)
+    db.execute(
+        f"INSERT INTO patient_profiles (user_id, {columns}) VALUES (?, {', '.join('?' for _ in PROFILE_COLUMNS)})",
+        (user["id"], *profile.values()),
+    )
+    add_to_caseload(db, user, details.get("expected_due_date", ""), today)
+
+
+def add_to_caseload(db, user, due_text="", today=None):
+    """Adds a registered mother to the patients table the care team works from (once)."""
+    today = today or date.today()
+    if query_one(db, "SELECT id FROM patients WHERE user_id = ?", (user["id"],)):
+        return
+    patient_id = account_id(user["id"])
+    due = _parse_date(due_text)
+    gestation = _gestation(due, today)
+    stage = "New patient" + (f" · due {due.strftime('%d %b %Y')}" if due else "")
+    db.execute(
+        """INSERT INTO patients (id, user_id, name, display_id, stage, gestation, update_text, status, flag, history)
+           VALUES (?, ?, ?, ?, ?, ?, ?, 'Needs review', 'New registration', ?)""",
+        (patient_id, user["id"], user["name"], patient_id, stage, gestation,
+         f"Registered online on {today.strftime('%d %b %Y')}", "Signed up through the patient registration page"),
+    )
+
+
+def backfill_registered_mothers(db):
+    """Mothers who signed up before registration saved a full record get a profile row and a
+    caseload entry, so every registered mother is in the database the same way."""
+    mothers = query_all(
+        db, "SELECT id, name, email FROM users WHERE role IN ('mother', 'patient') AND status = 'active'"
+    )
+    for user in mothers:
+        if not query_one(db, "SELECT user_id FROM patient_profiles WHERE user_id = ?", (user["id"],)):
+            db.execute(
+                "INSERT INTO patient_profiles (user_id, full_name, email) VALUES (?, ?, ?)",
+                (user["id"], user["name"], user["email"]),
+            )
+        if query_one(db, "SELECT id FROM patients WHERE user_id = ?", (user["id"],)):
+            continue
+        # A sample record with the same name is this mother: link it instead of adding a copy.
+        same_name = query_one(db, "SELECT id FROM patients WHERE name = ? AND user_id IS NULL", (user["name"],))
+        if same_name:
+            db.execute("UPDATE patients SET user_id = ? WHERE id = ?", (user["id"], same_name["id"]))
+        else:
+            add_to_caseload(db, user)

@@ -99,7 +99,7 @@ class MothersTests(unittest.TestCase):
     def test_mother_role_cannot_call_the_mothers_api(self):
         # Register a mother-role account then try to list mothers
         self.req("POST", "/api/register",
-                 body={"name": "Test Mother", "email": "tm@example.com",
+                 body={"phone": "0917 123 4567", "dateOfBirth": "1996-03-14", "address": "12 Mabini St, Poblacion", "name": "Test Mother", "email": "tm@example.com",
                        "password": "longenough1"})
         tok = self.client.sign_in("tm@example.com", "longenough1")
         self.assertEqual(self.req("GET",  "/api/mothers",   token=tok).status, 403)

@@ -10,7 +10,7 @@ staff schedule. Rules enforced here:
 import re
 from datetime import date, datetime, timezone
 
-from common import query_all, query_one, text
+from common import query_all, query_one, table_columns, text
 
 BOOKING_ROLES = ("mother",)
 
@@ -28,6 +28,15 @@ VISIT_TYPES = (
 
 CLINIC_LOCATION = "Bayview Women's Health"
 DATE_RE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
+
+
+def setup_bookings(db):
+    """New bookings made by a mother are marked unseen until someone in the care team opens them."""
+    if "seen_by_care_team" not in table_columns(db, "visits"):
+        # Visits that already exist count as seen; only new bookings show as new.
+        db.execute("ALTER TABLE visits ADD COLUMN seen_by_care_team INTEGER NOT NULL DEFAULT 1")
+    if "booked_at" not in table_columns(db, "visits"):
+        db.execute("ALTER TABLE visits ADD COLUMN booked_at TEXT NOT NULL DEFAULT ''")
 
 
 def _today():
@@ -86,15 +95,37 @@ def book(db, user, data):
         return {"status": 400, "error": "Please choose a visit type."}
     if query_one(db, "SELECT id FROM visits WHERE starts_on = ? AND starts_at = ?", (day.isoformat(), time)):
         return {"status": 409, "error": "That time is already booked. Please choose another time."}
+    patient = query_one(db, "SELECT id FROM patients WHERE user_id = ?", (user["id"],))
     cursor = db.execute(
         """
-        INSERT INTO visits (patient_id, patient_name, starts_on, starts_at, title, clinician, location, room, status, created_by)
-        VALUES (NULL, ?, ?, ?, ?, '', ?, '', 'scheduled', ?)
+        INSERT INTO visits (patient_id, patient_name, starts_on, starts_at, title, clinician, location, room, status,
+                            created_by, seen_by_care_team, booked_at)
+        VALUES (?, ?, ?, ?, ?, '', ?, '', 'scheduled', ?, 0, datetime('now'))
         """,
-        (user["name"], day.isoformat(), time, visit_type, CLINIC_LOCATION, user["email"]),
+        (patient["id"] if patient else None, user["name"], day.isoformat(), time, visit_type, CLINIC_LOCATION, user["email"]),
     )
+    if patient:
+        _update_next_visit(db, patient["id"])
     row = query_one(db, "SELECT id, starts_on, starts_at, title, location FROM visits WHERE id = ?", (cursor.lastrowid,))
     return {"booking": row}
+
+
+def _update_next_visit(db, patient_id):
+    """Shows the mother's soonest upcoming visit as 'Next visit' on her caseload record."""
+    visit = query_one(
+        db,
+        """SELECT starts_on, starts_at, title FROM visits
+           WHERE patient_id = ? AND starts_on >= ? AND status != 'cancelled'
+           ORDER BY starts_on, starts_at LIMIT 1""",
+        (patient_id, _today().isoformat()),
+    )
+    if not visit:
+        return
+    day = date.fromisoformat(visit["starts_on"])
+    hour, minute = (int(part) for part in visit["starts_at"].split(":"))
+    clock = f"{(hour % 12) or 12}:{minute:02d} {'AM' if hour < 12 else 'PM'}"
+    label = f"{day.strftime('%a')}, {day.strftime('%b')} {day.day} · {clock} · {visit['title']}"
+    db.execute("UPDATE patients SET appointment = ?, updated_at = datetime('now') WHERE id = ?", (label, patient_id))
 
 
 def my_bookings(db, user):
@@ -104,3 +135,28 @@ def my_bookings(db, user):
            WHERE created_by = ? AND starts_on >= ? ORDER BY starts_on, starts_at""",
         (user["email"], _today().isoformat()),
     )
+
+
+# ── Care team: new bookings ──────────────────────────────────────────────────
+
+def recent_bookings(db, limit=20):
+    """Visits mothers booked themselves, newest first, with whether the care team has seen them."""
+    rows = query_all(
+        db,
+        """SELECT v.id, v.patient_id, v.patient_name, v.starts_on, v.starts_at, v.title, v.location, v.status,
+                  v.seen_by_care_team, v.booked_at
+           FROM visits v JOIN users u ON u.email = v.created_by
+           WHERE u.role IN ('mother', 'patient') AND v.starts_on >= ?
+           ORDER BY v.id DESC LIMIT ?""",
+        (_today().isoformat(), limit),
+    )
+    for row in rows:
+        row["seen"] = bool(row.pop("seen_by_care_team"))
+    return rows
+
+
+def mark_seen(db, visit_id=None):
+    """Marks one booking (or every booking when visit_id is None) as seen. Returns how many changed."""
+    if visit_id is None:
+        return db.execute("UPDATE visits SET seen_by_care_team = 1 WHERE seen_by_care_team = 0").rowcount
+    return db.execute("UPDATE visits SET seen_by_care_team = 1 WHERE id = ?", (visit_id,)).rowcount

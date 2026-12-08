@@ -1,6 +1,7 @@
 """Tests for a signed-in mother's own record (/api/my-record...)."""
 import base64
 import sys
+from datetime import date, timedelta
 import unittest
 from pathlib import Path
 
@@ -25,7 +26,7 @@ class PatientRecordTests(unittest.TestCase):
         self.db.close()
 
     def _register(self, email, name):
-        res = self.client.request("POST", "/api/register", body={"email": email, "name": name, "password": PASSWORD})
+        res = self.client.request("POST", "/api/register", body={"phone": "0917 123 4567", "dateOfBirth": "1996-03-14", "address": "12 Mabini St, Poblacion", "email": email, "name": name, "password": PASSWORD})
         self.assertEqual(res.status, 201, res.data)
         return self.client.sign_in(email, PASSWORD)
 
@@ -45,7 +46,7 @@ class PatientRecordTests(unittest.TestCase):
         saved = self.call("GET", "/api/my-record").data["profile"]
         self.assertEqual(saved["full_name"], "Ana M. Cruz")
         self.assertEqual(saved["phone"], "0917 000 0000")
-        row = self.db.execute("SELECT full_name, phone FROM patient_profiles").fetchone()
+        row = self.db.execute("SELECT full_name, phone FROM patient_profiles WHERE email = 'ana@example.com'").fetchone()
         self.assertEqual(tuple(row), ("Ana M. Cruz", "0917 000 0000"))
 
     def test_profile_needs_a_name(self):
@@ -109,6 +110,63 @@ class PatientRecordTests(unittest.TestCase):
         staff = self.db.execute("SELECT email FROM users WHERE role = 'midwife' LIMIT 1").fetchone()[0]
         token = self.client.sign_in(staff, STAFF_PASSWORD)
         self.assertEqual(self.call("GET", "/api/my-record", token=token).status, 403)
+
+
+class RegistrationRecordTests(unittest.TestCase):
+    """Signing up saves the account, the mother's profile and her caseload entry together."""
+
+    def setUp(self):
+        self.db = open_database(":memory:", shared_password=STAFF_PASSWORD)
+        self.client = Client(create_app(self.db, log=lambda *args: None), [])
+
+    def tearDown(self):
+        self.db.close()
+
+    def register(self, **changes):
+        body = {"name": "Lia Gomez", "email": "lia@example.com", "password": PASSWORD,
+                "phone": "+63 917 555 0101", "dateOfBirth": "1995-05-20", "address": "4 Rizal Ave, San Isidro",
+                "dueDate": ""}
+        body.update(changes)
+        return self.client.request("POST", "/api/register", body=body)
+
+    def test_all_details_are_recorded(self):
+        res = self.register(dueDate=(date.today() + timedelta(weeks=12)).isoformat())
+        self.assertEqual(res.status, 201, res.data)
+        uid = res.data["user"]["id"]
+        profile = self.db.execute(
+            "SELECT full_name, email, phone, date_of_birth, street_address, expected_due_date FROM patient_profiles WHERE user_id = ?",
+            (uid,)).fetchone()
+        self.assertEqual(tuple(profile)[:5], ("Lia Gomez", "lia@example.com", "+63 917 555 0101", "1995-05-20", "4 Rizal Ave, San Isidro"))
+        self.assertTrue(profile["expected_due_date"])
+        patient = self.db.execute("SELECT id, name, status, flag, gestation FROM patients WHERE user_id = ?", (uid,)).fetchone()
+        self.assertEqual((patient["name"], patient["status"], patient["flag"]), ("Lia Gomez", "Needs review", "New registration"))
+        self.assertEqual(patient["gestation"], "28w 0d")
+
+    def test_missing_details_are_refused_and_nothing_is_saved(self):
+        for changes in ({"phone": "abc"}, {"dateOfBirth": ""}, {"dateOfBirth": "2024-01-01"}, {"address": ""},
+                        {"dueDate": "2020-01-01"}):
+            self.assertEqual(self.register(**changes).status, 400, changes)
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM users WHERE email = 'lia@example.com'").fetchone()[0], 0)
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM patient_profiles WHERE email = 'lia@example.com'").fetchone()[0], 0)
+
+    def test_duplicate_email_is_refused(self):
+        self.assertEqual(self.register().status, 201)
+        self.assertEqual(self.register(email="LIA@example.com").status, 409)
+
+    def test_care_team_sees_the_new_patient(self):
+        self.register()
+        staff = self.db.execute("SELECT email FROM users WHERE role = 'physician' LIMIT 1").fetchone()[0]
+        token = self.client.sign_in(staff, STAFF_PASSWORD)
+        names = [p["name"] for p in self.client.request("GET", "/api/patients", token=token).data["patients"]]
+        self.assertIn("Lia Gomez", names)
+
+    def test_older_accounts_are_backfilled(self):
+        from patient_records import backfill_registered_mothers
+        self.db.execute("INSERT INTO users (email, name, role, password_hash) VALUES ('old@example.com', 'Old Account', 'mother', 'x')")
+        backfill_registered_mothers(self.db)
+        uid = self.db.execute("SELECT id FROM users WHERE email = 'old@example.com'").fetchone()[0]
+        self.assertIsNotNone(self.db.execute("SELECT 1 FROM patient_profiles WHERE user_id = ?", (uid,)).fetchone())
+        self.assertIsNotNone(self.db.execute("SELECT 1 FROM patients WHERE user_id = ?", (uid,)).fetchone())
 
 
 if __name__ == "__main__":

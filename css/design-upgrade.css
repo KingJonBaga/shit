@@ -1516,3 +1516,506 @@ textarea:focus {
 .cl2-bookmark-btn.is-bookmarked { color: #14472e; background: #e3f1e8; }
 .patient-activity-list li.na-new strong::after { content: ' · new'; color: #0d7a3e; font-weight: 600; font-size: 12px; }
 .contact-form-status.is-error { color: #b42318; }
+
+
+/* ═══════════════════════════════════════════════════════════════
+   REGISTER & FORGOT-PASSWORD PAGE BACKGROUNDS
+   Overrides the flat gradient set by auth-polish.css so both
+   pages get the same immersive hero look as the login page.
+   ═══════════════════════════════════════════════════════════════ */
+
+/* Full-screen hero background — same teal-to-sage gradient as the
+   login hero, layered over the Pexels clinic photo. */
+#page-register,
+#page-reset {
+  position: relative;
+  min-height: 100vh;
+  background:
+    /* 1 — dark teal overlay so the form card pops */
+    linear-gradient(
+      155deg,
+      rgba(10, 45, 29, .82) 0%,
+      rgba(14, 61, 38, .68) 40%,
+      rgba(20, 71, 46, .52) 70%,
+      rgba(30, 107, 69, .38) 100%
+    ),
+    /* 2 — fade the bottom to near-transparent so the page never ends harshly */
+    linear-gradient(to bottom, transparent 65%, rgba(10, 29, 18, .55) 100%),
+    /* 3 — clinic photo */
+    url("https://images.pexels.com/photos/7108418/pexels-photo-7108418.jpeg?auto=compress&cs=tinysrgb&w=1600")
+      center / cover no-repeat fixed;
+}
+
+/* Nav bar — frosted glass strip */
+#page-register > .ln-nav,
+#page-reset > .ln-nav {
+  background: rgba(255, 255, 255, .18);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+  border-bottom: 1px solid rgba(255, 255, 255, .18);
+}
+
+/* Brand name on the frosted bar needs to be white */
+#page-register .ln-brand-name,
+#page-reset .ln-brand-name {
+  color: #fff;
+}
+
+#page-register .ln-brand-tag,
+#page-reset .ln-brand-tag {
+  color: rgba(255, 255, 255, .65);
+}
+
+/* Decorative floating orbs behind the card — pure CSS, no images */
+#page-register::before,
+#page-reset::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(ellipse 56% 48% at 18% 28%,  rgba(42, 143, 94, .22) 0%, transparent 70%),
+    radial-gradient(ellipse 44% 56% at 82% 68%,  rgba(20, 71, 46, .28) 0%, transparent 65%),
+    radial-gradient(ellipse 38% 42% at 55% 14%,  rgba(102, 190, 148, .14) 0%, transparent 60%);
+}
+
+/* Ensure the main content sits above the orb layer */
+#page-register > .register-main,
+#page-reset > .register-main {
+  position: relative;
+  z-index: 1;
+  /* More breathing room vertically */
+  padding-top: 44px;
+  padding-bottom: 72px;
+}
+
+/* Card — glass surface matching the login card */
+#page-register .register-card,
+#page-reset .register-card {
+  background: rgba(255, 255, 255, .88);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, .62);
+  border-radius: 24px;
+  box-shadow:
+    0 24px 64px rgba(10, 29, 18, .28),
+    0  2px 10px rgba(10, 29, 18, .12);
+  padding: 40px 36px;
+  /* Slight upward entrance */
+  animation: authRise .9s cubic-bezier(.2, .7, .2, 1) both;
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  #page-register .register-card,
+  #page-reset .register-card {
+    background: rgba(255, 255, 255, .97);
+  }
+}
+
+/* Headline — bolder */
+#page-register .ln-welcome,
+#page-reset .ln-welcome {
+  font-size: 32px;
+  font-weight: 900;
+  letter-spacing: -.025em;
+  line-height: 1.12;
+  color: var(--txt-head);
+}
+
+/* Sub-line */
+#page-register .ln-welcome-sub,
+#page-reset .ln-welcome-sub {
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--txt-muted);
+}
+
+/* Badge — green pill */
+#page-register .ln-patient-badge,
+#page-reset .ln-patient-badge {
+  background: linear-gradient(110deg, #d6f0e3, #e8f8f0);
+  color: #0a5c2e;
+  border: 1px solid #b6e8cc;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: .09em;
+  padding: 5px 12px;
+  border-radius: var(--r-full);
+}
+
+/* Browsers without fixed attachment (iOS Safari) fall back gracefully */
+@media (hover: none) and (pointer: coarse) {
+  #page-register,
+  #page-reset {
+    background-attachment: scroll;
+  }
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   CARE TEAM — new appointments, week arrows, new registrations
+   (js/care-team.js)
+   ═══════════════════════════════════════════════════════════════ */
+
+.new-bookings-card { margin-bottom: 20px; }
+
+.new-bookings-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+
+.new-booking-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border: 1px solid #ece6dc;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.new-booking-row.is-new { border-color: #b9dcc6; background: #f3faf5; box-shadow: inset 3px 0 0 #1e6b45; }
+
+.new-booking-avatar {
+  display: grid;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border-radius: 50%;
+  background: #e3f1e8;
+  color: #14472e;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.new-booking-info { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 2px; font-size: 13px; }
+.new-booking-info strong { display: flex; align-items: center; gap: 8px; color: #0b1c12; font-size: 14px; }
+.new-booking-info span { color: #4a5568; }
+.new-booking-info small { color: #8a94a3; }
+
+.new-booking-tag {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #14472e;
+  color: #fff !important;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .08em;
+}
+
+.new-booking-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.new-booking-btn {
+  padding: 7px 12px;
+  border: 1px solid #ddd6ca;
+  border-radius: 999px;
+  background: #fff;
+  color: #14472e;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.new-booking-btn:hover { background: #f2efe5; }
+.new-booking-btn.is-primary { border-color: #14472e; background: #14472e; color: #fff; }
+.new-booking-btn.is-primary:hover { background: #1e6b45; }
+.new-bookings-empty { margin: 0; padding: 14px; color: #718096; font-size: 13px; text-align: center; }
+.provider-notification-icon.booking { background: #e3f1e8; color: #14472e; }
+
+@media (max-width: 640px) {
+  .new-booking-row { flex-wrap: wrap; }
+  .new-booking-actions { width: 100%; }
+}
+
+/* Schedule week arrows */
+.sch-week-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid #e4dfd7;
+  border-radius: 999px;
+  background: #fff;
+}
+
+.sch-week-btn,
+.sch-week-label {
+  height: 32px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #14472e;
+  font: inherit;
+  cursor: pointer;
+}
+
+.sch-week-btn { width: 32px; }
+.sch-week-label { padding: 0 12px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.sch-week-btn:hover,
+.sch-week-label:hover { background: #f2efe5; }
+
+/* Mothers who registered online, in the caseload */
+.cl2-card--new { border-color: #b9dcc6 !important; }
+.cl2-risk--new { background: #e3f1e8; color: #14472e; }
+
+
+/* ═══════════════════════════════════════════════════════════════
+   MIDWIFE DASHBOARD — its own look (rose and plum), different
+   from the doctor's green clinic dashboard
+   ═══════════════════════════════════════════════════════════════ */
+
+#page-provider.is-midwife {
+  --mw-plum: #5e2750;
+  --mw-plum-2: #8a3b6f;
+  --mw-rose: #c2577f;
+  --mw-blush: #fbf1f4;
+  --mw-line: #f0dde5;
+  background: #fdf7f9;
+}
+
+#page-provider.is-midwife > header.app-bar { background: #fffafb; border-bottom-color: var(--mw-line); }
+
+#page-provider.is-midwife > header.app-bar .app-brand-icon {
+  background: linear-gradient(135deg, var(--mw-plum) 0%, var(--mw-rose) 100%) !important;
+  box-shadow: 0 2px 8px rgba(94, 39, 80, .3);
+}
+
+#page-provider.is-midwife > header.app-bar .app-nav-item.active {
+  background: linear-gradient(110deg, var(--mw-plum), var(--mw-plum-2)) !important;
+  box-shadow: 0 3px 10px rgba(94, 39, 80, .25) !important;
+}
+
+#page-provider.is-midwife > header.app-bar .app-nav-item:hover:not(.active) {
+  background: rgba(94, 39, 80, .07) !important;
+  color: var(--mw-plum) !important;
+}
+
+#page-provider.is-midwife .provider-space-badge { border-color: var(--mw-line); background: var(--mw-blush); color: var(--mw-plum); }
+#page-provider.is-midwife .user-avatar { background: var(--mw-blush); color: var(--mw-plum); }
+#page-provider.is-midwife .provider-panel { background: transparent; }
+
+#provider-midwife-overview { display: none; }
+#provider-midwife-overview.active { display: block; }
+#page-provider:not(.is-midwife) #provider-midwife-overview { display: none !important; }
+
+.mw-overview { padding-top: 24px; padding-bottom: 32px; }
+
+.mw-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 28px;
+  align-items: center;
+  margin-bottom: 20px;
+  padding: 30px 32px;
+  border-radius: 26px;
+  background:
+    radial-gradient(circle at 92% 12%, rgba(255, 255, 255, .16) 0 90px, transparent 91px),
+    radial-gradient(circle at 78% 110%, rgba(255, 255, 255, .1) 0 120px, transparent 121px),
+    linear-gradient(125deg, var(--mw-plum) 0%, var(--mw-plum-2) 55%, var(--mw-rose) 100%);
+  color: #fff;
+  box-shadow: 0 16px 40px rgba(94, 39, 80, .25);
+}
+
+.mw-eyebrow { margin: 0 0 8px; font-size: 11.5px; font-weight: 800; letter-spacing: .14em; opacity: .85; }
+.mw-greeting { margin: 0; color: #fff; font-size: 32px; font-weight: 800; letter-spacing: -.02em; }
+.mw-hero-sub { margin: 6px 0 18px; opacity: .88; font-size: 15px; }
+.mw-hero-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+.mw-btn-light,
+.mw-btn-ghost,
+.mw-btn-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mw-btn-light { border: 0; background: #fff; color: var(--mw-plum); }
+.mw-btn-light:hover { background: var(--mw-blush); }
+.mw-btn-ghost { border: 1px solid rgba(255, 255, 255, .55); background: transparent; color: #fff; }
+.mw-btn-ghost:hover { background: rgba(255, 255, 255, .12); }
+.mw-btn-outline { border: 1px solid var(--mw-line); background: #fff; color: var(--mw-plum); }
+.mw-btn-outline:hover { background: var(--mw-blush); }
+
+.mw-hero-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0; }
+
+.mw-hero-stats div {
+  padding: 14px 16px;
+  border: 1px solid rgba(255, 255, 255, .22);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, .12);
+  backdrop-filter: blur(4px);
+}
+
+.mw-hero-stats dt { font-size: 11.5px; font-weight: 700; letter-spacing: .06em; opacity: .85; text-transform: uppercase; }
+.mw-hero-stats dd { margin: 4px 0 0; font-size: 30px; font-weight: 900; letter-spacing: -.03em; }
+
+.mw-card {
+  padding: 20px 22px;
+  border: 1px solid var(--mw-line);
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(94, 39, 80, .05), 0 8px 24px rgba(94, 39, 80, .05);
+}
+
+.mw-card + .mw-card,
+.mw-overview > .mw-card { margin-bottom: 20px; }
+
+.mw-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.mw-card-head h2 { display: flex; align-items: center; gap: 9px; margin: 0; color: #2d1426; font-size: 17px; font-weight: 800; }
+.mw-card-head h2 i { color: var(--mw-rose); }
+.mw-card-head p { margin: 3px 0 0; color: #8b7282; font-size: 13px; }
+
+.mw-text-btn { border: 0; background: none; color: var(--mw-plum-2); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+
+#page-provider.is-midwife .new-booking-row.is-new { border-color: #ecc4d4; background: var(--mw-blush); box-shadow: inset 3px 0 0 var(--mw-rose); }
+#page-provider.is-midwife .new-booking-avatar { background: var(--mw-blush); color: var(--mw-plum); }
+#page-provider.is-midwife .new-booking-tag { background: var(--mw-rose); }
+#page-provider.is-midwife .new-booking-btn { color: var(--mw-plum); }
+#page-provider.is-midwife .new-booking-btn.is-primary { border-color: var(--mw-plum); background: var(--mw-plum); color: #fff; }
+
+.mw-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.mw-grid .mw-card { margin: 0; }
+
+/* Today's round: a timeline */
+.mw-timeline { position: relative; margin: 16px 0 0; padding: 0 0 0 4px; list-style: none; }
+
+.mw-timeline::before {
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  left: 58px;
+  width: 2px;
+  background: var(--mw-line);
+  content: '';
+}
+
+.mw-timeline li { position: relative; display: flex; align-items: center; gap: 22px; padding: 10px 0; }
+
+.mw-timeline li::before {
+  position: absolute;
+  left: 49px;
+  width: 16px;
+  height: 16px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: var(--mw-rose);
+  box-shadow: 0 0 0 2px var(--mw-line);
+  content: '';
+}
+
+.mw-timeline li.is-done::before { background: #2f8a5b; }
+.mw-time { flex: 0 0 44px; color: var(--mw-plum); font-size: 13px; font-weight: 800; }
+.mw-stop { display: flex; flex: 1; min-width: 0; flex-direction: column; margin-left: 14px; font-size: 13px; }
+.mw-stop strong { color: #2d1426; font-size: 14px; }
+.mw-stop span { color: #8b7282; }
+.mw-timeline li.is-done .mw-stop { opacity: .55; }
+.mw-timeline li.is-done .mw-stop strong { text-decoration: line-through; }
+
+.mw-done-btn,
+.mw-chip-btn {
+  padding: 6px 12px;
+  border: 1px solid var(--mw-line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--mw-plum);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.mw-done-btn:hover,
+.mw-chip-btn:hover { background: var(--mw-blush); }
+.mw-timeline li.is-done .mw-done-btn { border-color: #cde6d7; color: #2f8a5b; }
+
+/* Due soon: countdown circles */
+.mw-due-list,
+.mw-post-list { display: flex; flex-direction: column; gap: 10px; margin: 16px 0 0; padding: 0; list-style: none; }
+
+.mw-due-list li,
+.mw-post-list li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: var(--mw-blush);
+}
+
+.mw-due-days {
+  display: grid;
+  flex: 0 0 52px;
+  width: 52px;
+  height: 52px;
+  place-content: center;
+  border: 3px solid var(--mw-rose);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--mw-plum);
+  line-height: 1;
+  text-align: center;
+}
+
+.mw-due-days strong { font-size: 17px; font-weight: 900; }
+.mw-due-days small { font-size: 9.5px; font-weight: 700; text-transform: uppercase; }
+.mw-due-list li > div,
+.mw-post-list li > div { display: flex; flex: 1; min-width: 0; flex-direction: column; font-size: 13px; }
+.mw-due-list strong,
+.mw-post-list strong { color: #2d1426; font-size: 14px; }
+.mw-due-list span,
+.mw-post-list span { color: #8b7282; }
+
+.mw-day-chip {
+  flex: 0 0 auto;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--mw-plum);
+  color: #fff !important;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+/* Antenatal class */
+.mw-class-topic { margin: 14px 0 12px; color: #4a3442; font-size: 14px; }
+.mw-class-meter { height: 10px; overflow: hidden; border-radius: 999px; background: var(--mw-blush); }
+.mw-class-meter span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--mw-plum-2), var(--mw-rose)); }
+.mw-class-meta { margin: 6px 0 14px; color: #8b7282; font-size: 12.5px; }
+
+@media (max-width: 980px) {
+  .mw-hero { grid-template-columns: 1fr; }
+  .mw-grid { grid-template-columns: 1fr; }
+}
+
+/* Profile tabs: keep them on screen so Medical History, Prenatal Records,
+   Postpartum Checklist and Documents can be opened. */
+.patient-profile-main .profile-tab-nav {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  margin-bottom: 14px;
+  border-bottom: 1.5px solid #ece6da;
+}
+.patient-profile-main .profile-tab-nav .profile-tab {
+  background: none;
+  border-left: 0;
+  border-right: 0;
+  border-top: 0;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+/* Highlight a card reached through a header jump link. */
+@keyframes card-flash {
+  0%   { box-shadow: 0 0 0 0 rgba(194, 87, 127, 0); }
+  25%  { box-shadow: 0 0 0 4px rgba(194, 87, 127, .45); }
+  100% { box-shadow: 0 0 0 0 rgba(194, 87, 127, 0); }
+}
+.card-flash { animation: card-flash 1.2s ease-out; }

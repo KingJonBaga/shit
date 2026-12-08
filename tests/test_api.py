@@ -163,16 +163,16 @@ class ApiTests(unittest.TestCase):
 
     def test_a_new_patient_can_register_and_then_sign_in(self):
         email = "new.patient@example.com"
-        created = self.req("POST", "/api/register", body={"name": "New Patient", "email": email, "password": "longenough1"})
+        created = self.req("POST", "/api/register", body={"phone": "0917 123 4567", "dateOfBirth": "1996-03-14", "address": "12 Mabini St, Poblacion", "name": "New Patient", "email": email, "password": "longenough1"})
         self.assertEqual(created.status, 201)
         self.assertIn(created.data["user"]["role"], ("patient", "mother"),
                       "self-registration should produce a patient or mother role")
         self.assertEqual(self.req("POST", "/api/login", body={"email": email, "password": "longenough1"}).status, 200)
 
     def test_duplicate_emails_and_weak_passwords_are_refused(self):
-        dup = self.req("POST", "/api/register", body={"name": "Again", "email": "new.patient@example.com", "password": "longenough1"})
+        dup = self.req("POST", "/api/register", body={"phone": "0917 123 4567", "dateOfBirth": "1996-03-14", "address": "12 Mabini St, Poblacion", "name": "Again", "email": "new.patient@example.com", "password": "longenough1"})
         self.assertEqual(dup.status, 409)
-        weak = self.req("POST", "/api/register", body={"name": "Weak", "email": "weak@example.com", "password": "short"})
+        weak = self.req("POST", "/api/register", body={"phone": "0917 123 4567", "dateOfBirth": "1996-03-14", "address": "12 Mabini St, Poblacion", "name": "Weak", "email": "weak@example.com", "password": "short"})
         self.assertEqual(weak.status, 400)
 
     def test_password_reset_code_goes_to_the_server_log_and_changes_the_password(self):

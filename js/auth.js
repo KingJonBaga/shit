@@ -151,6 +151,9 @@ function handleLogin(e) {
       setTimeout(function () {
         if (typeof loadBhwWorkspace === 'function') loadBhwWorkspace();
       }, 50);
+    } else if (page === 'provider') {
+      // Doctor or midwife: their own name, their own overview, and new bookings from mothers.
+      if (typeof startCareTeam === 'function') startCareTeam(result.user);
     } else if (loginRole === 'mother' || loginRole === 'patient') {
       // Her own profile, readings, ticks, visit changes and documents come from the database.
       if (typeof loadPatientRecord === 'function') loadPatientRecord(result.user);
@@ -248,6 +251,10 @@ async function handleRegister(e) {
   const fields = {
     name: document.getElementById('registerName'),
     email: document.getElementById('registerEmail'),
+    phone: document.getElementById('registerPhone'),
+    dob: document.getElementById('registerDob'),
+    due: document.getElementById('registerDue'),
+    address: document.getElementById('registerAddress'),
     password: document.getElementById('registerPassword'),
     confirm: document.getElementById('registerConfirm')
   };
@@ -264,6 +271,17 @@ async function handleRegister(e) {
   };
   if (!fields.name.value.trim()) fail('name', 'Please enter your full name.');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fields.email.value.trim())) fail('email', 'Please enter a valid email address.');
+  if (!/^\+?[0-9 ()\-]{7,20}$/.test(fields.phone.value.trim())) fail('phone', 'Please enter a valid mobile number.');
+  const today = new Date();
+  const born = fields.dob.value ? new Date(fields.dob.value + 'T00:00') : null;
+  const age = born ? (today - born) / (365.25 * 24 * 3600 * 1000) : 0;
+  if (!born) fail('dob', 'Please enter your date of birth.');
+  else if (age < 10 || age > 60) fail('dob', 'Please check your date of birth.');
+  if (fields.due.value) {
+    const weeksAway = (new Date(fields.due.value + 'T00:00') - today) / (7 * 24 * 3600 * 1000);
+    if (weeksAway < -8 || weeksAway > 42) fail('due', 'Please check your expected due date.');
+  }
+  if (fields.address.value.trim().length < 3) fail('address', 'Please enter your home address.');
   if (fields.password.value.length < 8) fail('password', 'Password must be at least 8 characters.');
   if (fields.confirm.value !== fields.password.value) fail('confirm', 'The passwords do not match.');
   if (!ok) return;
@@ -277,12 +295,24 @@ async function handleRegister(e) {
       body: JSON.stringify({
         name: fields.name.value,
         email: fields.email.value,
+        phone: fields.phone.value.trim(),
+        dateOfBirth: fields.dob.value,
+        dueDate: fields.due.value,
+        address: fields.address.value.trim(),
         password: fields.password.value
       })
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
-      fail(response.status === 409 ? 'email' : 'name', data.error || 'Could not create your account.');
+      const message = data.error || 'Could not create your account.';
+      const field = response.status === 409 ? 'email'
+        : /phone|mobile/i.test(message) ? 'phone'
+        : /birth/i.test(message) ? 'dob'
+        : /due date/i.test(message) ? 'due'
+        : /address/i.test(message) ? 'address'
+        : /password/i.test(message) ? 'password'
+        : /email/i.test(message) ? 'email' : 'name';
+      fail(field, message);
       return;
     }
     document.getElementById('email').value = data.user.email;
